@@ -45,9 +45,13 @@
         terraform = ./modules/terraform.nix;
         # A version namespace: import every version the repo supports. Each
         # one adds devShells."zig-0-16", so the names do not collide.
+        # `fromBuildZon` instead lets the project's build.zig.zon pick:
+        # minimum_zig_version names the release line, and the newest patch in
+        # it is the toolchain.
         zig = {
           "0.16" = zig "0.16";
           "0.17" = zig "0.17";
+          fromBuildZon = zon: importApply ./modules/zig.nix { inherit zon; };
         };
       };
 

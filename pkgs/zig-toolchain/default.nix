@@ -90,10 +90,16 @@ let
         pubkey = zigPubkey;
       };
 
+      # std/zig/system.zig inspects an ELF on the system to find the dynamic
+      # linker a native build will use, and it reads it at run time. Nix has no
+      # /usr/bin/env, so the path is patched to this coreutils. Coreutils is a
+      # build input, not just a string in the patch, because the sandbox has to
+      # contain the file the compiler opens. Without it the detection fails and
+      # the official binary, which is built for musl, links musl into every
+      # native build.
+      nativeBuildInputs = [ coreutils ];
+
       postPatch = ''
-        # std/zig/system.zig inspects /usr/bin/env to find the dynamic linker a
-        # native build will use. In the sandbox that is the host's env, not
-        # the one this derivation ships.
         substituteInPlace lib/std/zig/system.zig \
           --replace-warn "/usr/bin/env" "${lib.getExe' coreutils "env"}"
       '';

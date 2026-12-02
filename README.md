@@ -16,7 +16,7 @@ Every baskingspot repo needs the same flake skeleton and the same tools. This re
 - `shell`: `shellcheck` and `shfmt`. Shell scripts are always checked.
 - `docker`: the Docker CLI with buildx, and `hadolint`. Dockerfiles are always checked. The daemon is not in the shell.
 - `docs`: a docs site on the baskingspot theme: Zola, a pinned `wrangler`, and the command `baskingspot-docs`. It is not a language. See `docs/README.md`.
-- `zig`: Zig, the matching `zls`, `ziglint`, and `zigdoc`. It is a version namespace with `0.16` and `0.17`. A version's shell is `devShells."zig-0-16"` or `devShells."zig-0-17"`, and a repo imports the versions it supports. The dot becomes a hyphen because `nix develop .#zig-0.16` reads the dot as an attrpath separator. Each version also exposes `ziglint-0-16` or `ziglint-0-17`, which runs ziglint against that version's standard library; a repo that supports two versions lints with the oldest, so the newer version's deprecations do not fire.
+- `zig`: Zig, the matching `zls`, `ziglint`, and `zigdoc`. A version's shell is `devShells."zig-0-16"` or `devShells."zig-0-17"`, and a repo imports the versions it supports. The dot becomes a hyphen because `nix develop .#zig-0.16` reads the dot as an attrpath separator. Each version also exposes `ziglint-0-16` or `ziglint-0-17`, which runs ziglint against that version's standard library; a repo that supports two versions lints with the oldest, so the newer version's deprecations do not fire. The module also reads the project's floor with `zig.fromBuildZon`.
 
 ## Lint
 
@@ -55,6 +55,81 @@ perSystem = { pkgs, config, ... }: {
 ```
 
 The `imports` list and the `inputsFrom` list mirror each other. Pick the Zig version once, in the import.
+
+## Zig
+
+A repo with a `build.zig.zon` does not name a Zig version at all:
+
+```nix
+imports = with inputs.baskingspot.flakeModules; [
+  base
+  (zig.fromBuildZon ./build.zig.zon)
+];
+```
+
+`minimum_zig_version` names the release line, and the newest patch in that line is the toolchain. A floor of `0.17.0` gives 0.17.1 today and 0.17.2 when it ships, and it never crosses into 0.18, because a Zig minor does not keep the previous one's API. The shell is `devShells.zig`.
+
+A repo that supports more than one version imports each one it wants. The names do not collide:
+
+```nix
+imports = with inputs.baskingspot.flakeModules; [
+  base
+  zig."0.16"
+  zig."0.17"
+];
+```
+
+Zig is not TOML, so the field is read off its line rather than parsed. A commented-out value does not win, and a file without the field is an evaluation error.
+
+### Without the modules
+
+A flake that does not use these modules takes the overlay:
+
+```nix
+inputs.baskingspot = {
+  url = "github:baskingspot/nix";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+
+# ...
+pkgs = import nixpkgs {
+  inherit system;
+  overlays = [ baskingspot.overlays.default ];
+};
+```
+
+Then `pkgs.zig-bin` answers in four shapes:
+
+```nix
+pkgs.zig-bin."0.17.1"                     # exactly that release
+pkgs.zig-bin."0.17"                       # the newest 0.17.x
+pkgs.zig-bin.latest                       # the newest release
+pkgs.zig-bin.fromBuildZon ./build.zig.zon # the floor's line, newest patch
+```
+
+Each one is a toolchain set:
+
+| Attribute          | What it is                                                                     |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `.zig`             | the compiler, with the setup hook, so a derivation puts this in `nativeBuildInputs` |
+| `.zls`             | the language server built for that Zig, or `null` when there is no pairing     |
+| `.ziglint`         | ziglint, or `null` on a system without a release                               |
+| `.zigdoc`          | zigdoc, or `null` on a system without a release                                |
+| `.minimal`         | the compiler again                                                             |
+| `.default`         | zig and zls                                                                    |
+| `.complete`        | zig, zls, ziglint, and zigdoc                                                  |
+
+`.default` and `.complete` are joins, so they are for shells. They do not carry the setup hook. A derivation wants `.zig`.
+
+### Where the binaries come from
+
+`pkgs/zig-toolchain/data/` holds every version and hash, and the fetch tries `zig.baskingspot.dev` first and the publisher second. The Zig tarball is checked against the Zig Software Foundation's minisign key and the file name in the trusted comment; zls is checked against the zigtools key. A mirror can serve other bytes; it cannot sign them.
+
+The release line is `0.16` and `0.17` today. The supported systems are `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`.
+
+### A limit worth knowing
+
+The official Zig binary finds the host libc by reading `/usr/bin/env` at run time. A Nix build sandbox has no `/usr`, so that detection fails and the compiler falls back to musl. A `zig build` in the sandbox therefore links musl rather than the stdenv's glibc, which is fine for a library and often fine for a program, but it is not the artifact nixpkgs' Zig would produce. A package that must link the stdenv's glibc keeps `pkgs.zig_<version>.hook` until this is solved. `z53`'s flake does exactly that, and uses the toolchain for its shell.
 
 The flake sets no `nixConfig`, so a repo does not ask you to trust a cache when you enter it. To use the org's caches, add them to your own Nix configuration:
 
