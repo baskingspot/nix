@@ -1,0 +1,7 @@
+.{
+    .name = .fixture,
+    // A commented-out value must not win.
+    // .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.0",
+    .paths = .{ "" },
+}

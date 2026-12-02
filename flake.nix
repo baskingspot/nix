@@ -27,6 +27,13 @@
         description = "A Zig library with the baskingspot devshell";
       };
 
+      # The one thing here that is not a module: the Zig toolchain set, as an
+      # overlay. It reads its own data and needs nothing from a consumer but a
+      # nixpkgs.
+      flake.overlays.default = final: _: {
+        zig-bin = final.callPackage ./pkgs/zig-toolchain { };
+      };
+
       flake.flakeModules = {
         base = baseModule;
         docker = ./modules/docker.nix;
@@ -51,6 +58,9 @@
 
       perSystem =
         { pkgs, config, ... }:
+        let
+          zigBin = pkgs.callPackage ./pkgs/zig-toolchain { };
+        in
         {
           devShells.default = pkgs.mkShell {
             inputsFrom = with config.devShells; [
@@ -62,6 +72,35 @@
             # file; only this repo lints it.
             packages = [ pkgs.oxlint ];
           };
+
+          # The toolchain is the org's Zig, so this repo is its first user:
+          # `nix build .#zig` gets the newest release without a nixpkgs bump.
+          packages.zig = zigBin.latest.zig;
+
+          # A toolchain is only worth having if `zig version` says what the
+          # data says, and if the floor rule resolves the way it is written.
+          checks.zig-toolchain =
+            pkgs.runCommand "check-zig-toolchain"
+              {
+                nativeBuildInputs = [ zigBin.latest.zig ];
+              }
+              ''
+                test "$(zig version)" = "${zigBin.latest.version}"
+                touch $out
+              '';
+
+          checks.zig-toolchain-floor =
+            let
+              fromZon = zigBin.fromBuildZon ./pkgs/zig-toolchain/fixture/build.zig.zon;
+            in
+            pkgs.runCommand "check-zig-toolchain-floor" { } ''
+              # The fixture declares 0.17.0 behind a commented-out 0.16.0. The
+              # floor picks the series; the newest patch in it is the answer.
+              test "${fromZon.floor}" = "0.17.0"
+              test "${fromZon.version}" = "${zigBin."0.17".version}"
+              test "${zigBin."0.17".version}" = "${zigBin.latest.version}"
+              touch $out
+            '';
 
           # Every shared rule carries valid and invalid cases. The check runs
           # them from a writable copy, because ast-grep test wants a checkout.
