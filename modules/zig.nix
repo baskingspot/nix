@@ -1,6 +1,7 @@
 {
   version ? null,
   zon ? null,
+  fallback ? null,
 }:
 { lib, ... }:
 {
@@ -11,7 +12,19 @@
 
       # A version names a release line: "0.17" is the newest 0.17.x in the
       # toolchain data. A zon names the floor, and the floor decides the line.
-      toolchain = if zon != null then toolchains.fromBuildZon zon else toolchains.${version};
+      # A tree without the manifest yet, which is what a template is before
+      # `zig init`, falls back to the release line named there.
+      hasZon = zon != null && builtins.pathExists zon;
+
+      toolchain =
+        if hasZon then
+          toolchains.fromBuildZon zon
+        else if fallback != null then
+          toolchains.${fallback}
+        else if zon != null then
+          throw "${toString zon} does not exist yet; pass a fallback release line"
+        else
+          toolchains.${version};
 
       # A dot in a devShell name breaks `nix develop .#name`: the attrpath
       # parser reads it as a separator, so `0.17` becomes `0-17`.

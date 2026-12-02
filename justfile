@@ -9,8 +9,8 @@ default:
 [group("lint")]
 lint:
     nix fmt -- --ci
-    shfmt -d modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh
-    shellcheck modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh
+    shfmt -d modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh scripts/*.sh
+    shellcheck modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh scripts/*.sh
     oxfmt --check README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js .github
     oxlint --deny-warnings docs/theme/static/api.js
     actionlint
@@ -21,7 +21,7 @@ lint:
 [group("lint")]
 fmt:
     nix fmt
-    shfmt -w modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh
+    shfmt -w modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh scripts/*.sh
     oxfmt README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js .github
     just --fmt
 
@@ -81,6 +81,11 @@ test-docs:
     # The API page's only hand-written text is the paragraph the twin keeps.
     test -s "$out/fixture/api/index.md"
     grep -q 'generated from' "$out/fixture/api/index.md"
+
+[doc("Refresh the Zig, ZLS, and program data from their publishers. The maintenance job runs this; a wrong hash fails a build, not a checkout")]
+[group("toolchain")]
+update-toolchain:
+    bash scripts/update-toolchain-data.sh
 
 [doc("Everything CI runs")]
 [group("ci")]

@@ -81,6 +81,14 @@ imports = with inputs.baskingspot.flakeModules; [
 
 Zig is not TOML, so the field is read off its line rather than parsed. A commented-out value does not win, and a file without the field is an evaluation error.
 
+The template is copied before `zig init` writes the manifest, so it passes a fallback:
+
+```nix
+(zig.fromBuildZon { file = ./build.zig.zon; fallback = "0.17"; })
+```
+
+A tree with no `build.zig.zon` yet gets that release line, and the floor takes over as soon as the file exists.
+
 ### Without the modules
 
 A flake that does not use these modules takes the overlay:
@@ -109,15 +117,15 @@ pkgs.zig-bin.fromBuildZon ./build.zig.zon # the floor's line, newest patch
 
 Each one is a toolchain set:
 
-| Attribute          | What it is                                                                     |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `.zig`             | the compiler, with the setup hook, so a derivation puts this in `nativeBuildInputs` |
-| `.zls`             | the language server built for that Zig, or `null` when there is no pairing     |
-| `.ziglint`         | ziglint, or `null` on a system without a release                               |
-| `.zigdoc`          | zigdoc, or `null` on a system without a release                                |
-| `.minimal`         | the compiler again                                                             |
-| `.default`         | zig and zls                                                                    |
-| `.complete`        | zig, zls, ziglint, and zigdoc                                                  |
+| Attribute   | What it is                                                                          |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `.zig`      | the compiler, with the setup hook, so a derivation puts this in `nativeBuildInputs` |
+| `.zls`      | the language server built for that Zig, or `null` when there is no pairing          |
+| `.ziglint`  | ziglint, or `null` on a system without a release                                    |
+| `.zigdoc`   | zigdoc, or `null` on a system without a release                                     |
+| `.minimal`  | the compiler again                                                                  |
+| `.default`  | zig and zls                                                                         |
+| `.complete` | zig, zls, ziglint, and zigdoc                                                       |
 
 `.default` and `.complete` are joins, so they are for shells. They do not carry the setup hook. A derivation wants `.zig`.
 

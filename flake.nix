@@ -51,7 +51,17 @@
         zig = {
           "0.16" = zig "0.16";
           "0.17" = zig "0.17";
-          fromBuildZon = zon: importApply ./modules/zig.nix { inherit zon; };
+          # A path, or `{ file = ...; fallback = "0.17"; }`. The fallback is
+          # for a template, which is copied before `zig init` writes the file.
+          fromBuildZon =
+            args:
+            if builtins.isAttrs args then
+              importApply ./modules/zig.nix {
+                zon = args.file or null;
+                fallback = args.fallback or null;
+              }
+            else
+              importApply ./modules/zig.nix { zon = args; };
         };
       };
 

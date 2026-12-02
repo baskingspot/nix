@@ -163,7 +163,11 @@ let
 
         src = fetch {
           name = builtins.baseNameOf artifact.tarball;
-          urls = [ artifact.tarball ];
+          # The org's mirror, then the publisher.
+          urls = [
+            "https://zig.baskingspot.dev/zls/${builtins.baseNameOf artifact.tarball}"
+            artifact.tarball
+          ];
           inherit (artifact) hash;
           pubkey = zlsPubkey;
         };
@@ -201,7 +205,11 @@ let
 
         src = fetch {
           name = builtins.baseNameOf artifact.tarball;
-          urls = [ artifact.tarball ];
+          # The org's mirror, then the publisher.
+          urls = [
+            "https://zig.baskingspot.dev/${name}/v${program.version}/${builtins.baseNameOf artifact.tarball}"
+            artifact.tarball
+          ];
           inherit (artifact) hash;
         };
 
