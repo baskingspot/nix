@@ -19,10 +19,12 @@
 # adds ziglint and zigdoc. A shell wants `.default` or `.complete`.
 {
   lib,
+  stdenv,
   stdenvNoCC,
   callPackage,
   coreutils,
   symlinkJoin,
+  writeText,
   xcbuild,
 }:
 let
@@ -34,6 +36,15 @@ let
   programs = builtins.fromJSON (builtins.readFile ./data/programs.json);
 
   system = stdenvNoCC.hostPlatform.system;
+
+  isLinux = stdenvNoCC.hostPlatform.isLinux;
+
+  # The official compiler cannot detect the host libc in a sandbox, so the
+  # build is told which target and interpreter to use. Naming a target stops
+  # Zig emitting an rpath for each -L, which is why the setup hook tells a
+  # project that links libraries to set each_lib_rpath.
+  zigDefaultTargetFlag = lib.optionalString isLinux "-Dtarget=${system}-gnu.${stdenv.cc.libc.version}";
+  zigDefaultLinkerFlag = lib.optionalString isLinux "-Ddynamic-linker=${stdenv.cc.bintools.dynamicLinker}";
 
   # The Zig Software Foundation's minisign key, from ziglang.org/download.
   # It is an independent check on the hash, not a replacement for it.
@@ -113,7 +124,12 @@ let
 
       # The same build phases and the same knobs as nixpkgs' Zig, so a package
       # written against `zig_0_17` builds with this one unchanged.
-      setupHook = ./setup-hook.sh;
+      setupHook = writeText "zig-setup-hook.sh" (
+        lib.replaceStrings
+          [ "@zigDefaultTargetFlag@" "@zigDefaultLinkerFlag@" ]
+          [ zigDefaultTargetFlag zigDefaultLinkerFlag ]
+          (builtins.readFile ./setup-hook.sh)
+      );
 
       # Zig shells out to xcode-select to find the macOS SDK.
       propagatedNativeBuildInputs = lib.optional stdenvNoCC.hostPlatform.isDarwin xcbuild;

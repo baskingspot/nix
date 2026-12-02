@@ -127,18 +127,24 @@ Each one is a toolchain set:
 
 The release line is `0.16` and `0.17` today. The supported systems are `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`.
 
-### A limit worth knowing
+### The target is named, not detected
 
-The official Zig binary finds the host libc by reading `/usr/bin/env` at run time. A Nix build sandbox has no `/usr`, so that detection fails and the compiler falls back to musl. A `zig build` in the sandbox therefore links musl rather than the stdenv's glibc, which is fine for a library and often fine for a program, but it is not the artifact nixpkgs' Zig would produce. A package that must link the stdenv's glibc keeps `pkgs.zig_<version>.hook` until this is solved. `z53`'s flake does exactly that, and uses the toolchain for its shell.
+The official Zig binary finds the host libc by reading `/usr/bin/env` at run time. A Nix build sandbox has no `/usr`, so that detection fails and the compiler falls back to musl. Zig tracks the problem as [ziglang/zig#15898](https://github.com/ziglang/zig/issues/15898), and a prebuilt Zig cannot fix it from the inside: nixpkgs' Zig works only because it is compiled from source after that path is patched.
 
-The flake sets no `nixConfig`, so a repo does not ask you to trust a cache when you enter it. To use the org's caches, add them to your own Nix configuration:
+So the setup hook names the target and the interpreter on Linux, the same way nixpkgs' hook names the CPU baseline:
 
 ```
-extra-substituters = https://baskingspot.cachix.org https://mattrobenolt.cachix.org
-extra-trusted-public-keys = baskingspot.cachix.org-1:4KDZc1xfJdL8VGAOZo1SkOgZlqMNH+thBzux9J66EjU= mattrobenolt.cachix.org-1:sn1IDSC4OxQvWaOVD4RRcqyKlket5wgb11nd1QII6i8=
+-Dtarget=aarch64-linux-gnu.2.44
+-Ddynamic-linker=/nix/store/.../ld-linux-aarch64.so.1
 ```
 
-The Zig compiler, `zls`, `ziglint`, and `zigdoc` come from this flake's own `pkgs/zig-toolchain`, which pins every hash and checks the Zig Software Foundation's signature. Your `nixpkgs` stays your own pin, and it no longer decides which Zig you get.
+Naming a target stops Zig emitting an rpath for each `-L` path. A project that links libraries from nixpkgs sets one line on its compile step:
+
+```zig
+executable.each_lib_rpath = true;
+```
+
+`z53` does that, and its package builds with the toolchain like any other. A project that sets `dontSetZigDefaultFlags` takes over all four flags.
 
 ## Work on it
 

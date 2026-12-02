@@ -3,6 +3,21 @@
 # shellcheck disable=SC2034
 readonly zigDefaultCpuFlag=-Dcpu=baseline
 readonly zigDefaultOptimizeFlag=--release=safe
+readonly zigDefaultTargetFlag=@zigDefaultTargetFlag@
+readonly zigDefaultLinkerFlag=@zigDefaultLinkerFlag@
+
+# The default flags a Nix build needs. The target and the interpreter are
+# named because the official compiler cannot detect the host libc inside the
+# sandbox: it reads /usr/bin/env, which is not there. Naming them keeps the
+# binary on the stdenv's glibc instead of musl, at the cost of Zig's default
+# rpath emission, so a project that links libraries from nixpkgs sets
+# `each_lib_rpath = true` on its compile step.
+zigAddDefaultFlags() {
+  flagsArray+=("$zigDefaultCpuFlag" "$zigDefaultOptimizeFlag")
+  if [ -n "$zigDefaultTargetFlag" ]; then flagsArray+=("$zigDefaultTargetFlag"); fi
+  if [ -n "$zigDefaultLinkerFlag" ]; then flagsArray+=("$zigDefaultLinkerFlag"); fi
+  return 0
+}
 
 function zigConfigurePhase {
   runHook preConfigure
@@ -31,8 +46,7 @@ function zigBuildPhase {
     zigBuildFlags zigBuildFlagsArray
 
   if [ -z "${dontSetZigDefaultFlags:-}" ]; then
-    concatTo flagsArray \
-      zigDefaultCpuFlag zigDefaultOptimizeFlag
+    zigAddDefaultFlags
   fi
 
   echoCmd 'zig build flags' "${flagsArray[@]}"
@@ -58,8 +72,7 @@ function zigCheckPhase {
     zigCheckFlags zigCheckFlagsArray
 
   if [ -z "${dontSetZigDefaultFlags:-}" ]; then
-    concatTo flagsArray \
-      zigDefaultCpuFlag zigDefaultOptimizeFlag
+    zigAddDefaultFlags
   fi
 
   echoCmd 'zig check flags' "${flagsArray[@]}"
@@ -87,8 +100,7 @@ function zigInstallPhase {
     zigInstallFlags zigInstallFlagsArray
 
   if [ -z "${dontSetZigDefaultFlags:-}" ]; then
-    concatTo flagsArray \
-      zigDefaultCpuFlag zigDefaultOptimizeFlag
+    zigAddDefaultFlags
   fi
 
   if [ -z "${dontAddPrefix-}" ] && [ -n "$prefix" ]; then
