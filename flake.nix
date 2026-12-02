@@ -2,10 +2,6 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
-    mattware = {
-      url = "github:mattrobenolt/nixpkgs";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -16,12 +12,19 @@
     inputs@{ flake-parts, ... }:
     let
       inherit (flake-parts.lib) importApply;
-      withMattware = { inherit (inputs) mattware; };
       # Not named `base`: the `with config.devShells` below would not see through it.
       baseModule = importApply ./modules/base.nix { inherit (inputs) treefmt-nix; };
-      zig = version: importApply ./modules/zig.nix (withMattware // { inherit version; });
+      zig = version: importApply ./modules/zig.nix { inherit version; };
     in
     flake-parts.lib.mkFlake { inherit inputs; } {
+      # base.nix sets the same three with mkDefault. Stated here as well so this
+      # flake's own outputs do not quietly widen if it stops importing base.
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+
       flake.templates.zig-library = {
         path = ./templates/zig-library;
         description = "A Zig library with the baskingspot devshell";

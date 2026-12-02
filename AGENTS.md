@@ -18,9 +18,9 @@ The flake is the tool contract. `nix develop` provides every tool, and the `.env
 
 ## Writing a module
 
-- A module that needs this flake's own inputs, such as `mattware`, takes them as a first argument: `{ mattware }: { ... }: { ... }`. Export it with `importApply`. Without it, `inputs` inside the module means the consumer's inputs, and `mattware` is not there.
+- A module that needs one of this flake's inputs, such as `treefmt-nix`, takes it as a first argument: `{ treefmt-nix }: { ... }: { ... }`. Export it with `importApply`. Without it, `inputs` inside the module means the consumer's inputs. A module that needs a file here, like `pkgs/zig-toolchain`, names the path instead and takes no argument.
 - A module that needs only nixpkgs is exported as a plain path.
-- A toolchain is a version namespace: `zig."0.16"`. The module takes `version`, maps it to the nixpkgs attribute suffix, and sets `devShells."zig-0-16"`. A consumer imports every version it supports; the names do not collide. Add a version by adding an entry to the namespace in `flake.nix`.
+- A toolchain is a version namespace: `zig."0.16"`. The module takes `version` as a release line, resolves it through `pkgs/zig-toolchain`, and sets `devShells."zig-0-16"`. A consumer imports every version it supports; the names do not collide. Adding a version means adding an entry to the namespace in `flake.nix` and its release to the toolchain data.
 - A version also exposes `packages."ziglint-0-16"`, which runs ziglint with `--zig-lib-path` pointing at that version's std. A dual-version consumer lints with the oldest; that keeps the newer std's deprecations quiet without an `--ignore Z011`.
 - A language gets its own module, named for the language: `zig`, `terraform`, `shell`, `docker`. It supplies that language's formatter and linter, from the table in the `.github` repo's `docs/TOOLING.md`. A repo imports the language modules it has, and composes their shells with `inputsFrom`. `base` stays small: only what every repo needs.
 - `docs` is the one module that is not a language. It carries the docs theme in `docs/theme/`, and `just test-docs` builds a fixture site on it in CI. A change to the theme changes every library's site on its next lock update, so look at the fixture and at stdx before you push one.

@@ -63,7 +63,7 @@ extra-substituters = https://baskingspot.cachix.org https://mattrobenolt.cachix.
 extra-trusted-public-keys = baskingspot.cachix.org-1:4KDZc1xfJdL8VGAOZo1SkOgZlqMNH+thBzux9J66EjU= mattrobenolt.cachix.org-1:sn1IDSC4OxQvWaOVD4RRcqyKlket5wgb11nd1QII6i8=
 ```
 
-`ziglint` and `zigdoc` come from [mattware](https://github.com/mattrobenolt/nixpkgs), which this flake pins. Your `nixpkgs` stays your own pin.
+The Zig compiler, `zls`, `ziglint`, and `zigdoc` come from this flake's own `pkgs/zig-toolchain`, which pins every hash and checks the Zig Software Foundation's signature. Your `nixpkgs` stays your own pin, and it no longer decides which Zig you get.
 
 ## Work on it
 
