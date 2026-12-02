@@ -3,7 +3,8 @@
 # One tarball holds the compiler, the standard library, and the docs, so a
 # version and a platform are the whole identity; there are no components to
 # assemble. What this file adds is the part Zig does not ship: the selection,
-# and enough data to make it without a network at evaluation time.
+# the tools that belong beside the compiler, and enough data to make both
+# without a network at evaluation time.
 #
 # A version string is the interface:
 #
@@ -12,26 +13,34 @@
 #   zig-bin.latest     the newest release
 #   zig-bin.fromBuildZon ./build.zig.zon
 #
-# Each is a toolchain set: `.zig` is the compiler, `.default` is everything a
-# shell wants. Today those are the same derivation; the language server joins
-# them without changing the path.
+# Each is a toolchain set. `.zig` is the compiler, which is what a derivation
+# wants in `nativeBuildInputs` because it carries the setup hook. `.minimal`
+# is that same compiler, `.default` adds the language server, and `.complete`
+# adds ziglint and zigdoc. A shell wants `.default` or `.complete`.
 {
   lib,
   stdenvNoCC,
+  callPackage,
   coreutils,
-  curl,
-  minisign,
+  symlinkJoin,
   xcbuild,
 }:
 let
-  data = builtins.fromJSON (builtins.readFile ./data/releases.json);
+  fetch = callPackage ./fetch.nix { };
   zon = import ./zon.nix { inherit lib; };
 
+  data = builtins.fromJSON (builtins.readFile ./data/releases.json);
+  zlsData = builtins.fromJSON (builtins.readFile ./data/zls.json);
+  programs = builtins.fromJSON (builtins.readFile ./data/programs.json);
+
+  system = stdenvNoCC.hostPlatform.system;
+
   # The Zig Software Foundation's minisign key, from ziglang.org/download.
-  # It is an independent check on the hash, not a replacement for it: a
-  # mirror can serve other bytes, and a bad commit can pin them, but neither
-  # can sign the wrong tarball with this key.
+  # It is an independent check on the hash, not a replacement for it.
   zigPubkey = "RWSGOq2NVecA2UPNdBUZykf1CCb147pkmdtYxgb3Ti+JO/wCYvhbAb/U";
+
+  # ZLS's key, from zigtools.org/zls/install.
+  zlsPubkey = "RWR+9B91GBZ0zOjh6Lr17+zKf5BoSuFvrx2xSeDE57uIYvnKBGmMjOex";
 
   # Ascending, so `lib.last` is the newest release.
   sorted = builtins.sort (a: b: lib.versionOlder a b) (builtins.attrNames data);
@@ -59,74 +68,27 @@ let
     else
       lib.last known;
 
-  # The tarball, as a fixed-output derivation. `buildCommand` fetches from the
-  # org's mirror, zig.baskingspot.dev, and falls back to ziglang.org, verifying
-  # the signature of whichever answered before the hash is even considered.
-  download =
-    { tarball, hash }:
-    stdenvNoCC.mkDerivation {
-      name = builtins.baseNameOf tarball;
-      inherit tarball hash;
-
-      nativeBuildInputs = [
-        curl
-        minisign
-      ];
-
-      buildCommand = ''
-        set -eu
-
-        filename=$(basename "$tarball")
-        verified=
-
-        for url in "https://zig.baskingspot.dev/$filename" "$tarball"; do
-          if ! curl -fsSL --retry 3 --connect-timeout 20 "$url" -o "$TMPDIR/zig.tar.xz"; then
-            echo "zig-toolchain: $url did not answer" >&2
-            continue
-          fi
-          if ! curl -fsSL --retry 3 --connect-timeout 20 "$url.minisig" -o "$TMPDIR/zig.minisig"; then
-            echo "zig-toolchain: $url.minisig did not answer" >&2
-            continue
-          fi
-          if ! minisign -V -P "${zigPubkey}" -x "$TMPDIR/zig.minisig" -m "$TMPDIR/zig.tar.xz" > "$TMPDIR/comment" 2>&1; then
-            echo "zig-toolchain: $url is not signed by the Zig Software Foundation" >&2
-            continue
-          fi
-          # The trusted comment names the file, so a mirror cannot answer with
-          # a different build signed by the same key.
-          if ! grep -qF "file:$filename" "$TMPDIR/comment"; then
-            echo "zig-toolchain: $url signed a different file" >&2
-            continue
-          fi
-          mv "$TMPDIR/zig.tar.xz" "$out"
-          verified=1
-          break
-        done
-
-        if [ -z "$verified" ]; then
-          echo "zig-toolchain: no source produced $filename" >&2
-          exit 1
-        fi
-      '';
-
-      outputHash = hash;
-      outputHashAlgo = "sha256";
-      outputHashMode = "flat";
-      preferLocalBuild = true;
-    };
-
   mkZig =
     version:
     let
       release = data.${version} or (throw "zig-toolchain: no release ${version}");
-      system = stdenvNoCC.hostPlatform.system;
       artifact = release.${system} or (throw "zig-toolchain: no ${version} binary for ${system}");
+      tarball = builtins.baseNameOf artifact.tarball;
     in
     stdenvNoCC.mkDerivation {
       pname = "zig";
       inherit version;
 
-      src = download artifact;
+      src = fetch {
+        name = tarball;
+        # The org's mirror, then the publisher.
+        urls = [
+          "https://zig.baskingspot.dev/${tarball}"
+          artifact.tarball
+        ];
+        inherit (artifact) hash;
+        pubkey = zigPubkey;
+      };
 
       postPatch = ''
         # std/zig/system.zig inspects /usr/bin/env to find the dynamic linker a
@@ -159,17 +121,127 @@ let
         inherit (release) date;
       };
 
-      passthru = { inherit (artifact) tarball; };
+      passthru = { inherit tarball; };
     };
+
+  # ZLS pairs with a Zig version, not with a line. A patch release keeps its
+  # language server; a development build needs the server built against that
+  # same build, so the pairing is data and not a rule.
+  mkZls =
+    zlsVersion:
+    let
+      artifact = zlsData.releases.${zlsVersion}.${system} or null;
+    in
+    if zlsVersion == null || artifact == null then
+      null
+    else
+      stdenvNoCC.mkDerivation {
+        pname = "zls";
+        version = zlsVersion;
+
+        src = fetch {
+          name = builtins.baseNameOf artifact.tarball;
+          urls = [ artifact.tarball ];
+          inherit (artifact) hash;
+          pubkey = zlsPubkey;
+        };
+
+        # The tarball has no top-level directory to strip.
+        sourceRoot = ".";
+
+        installPhase = ''
+          install -Dm755 zls $out/bin/zls
+        '';
+
+        meta = {
+          description = "Zig language server";
+          homepage = "https://zigtools.org/zls/";
+          license = lib.licenses.mit;
+          mainProgram = "zls";
+        };
+      };
+
+  # The org's own programs that run beside the compiler. Their release
+  # platform names are not the Nix ones, so the data holds the Nix name and
+  # the tarball carries the rest. A platform without a release is null.
+  mkProgram =
+    name:
+    let
+      program = programs.${name};
+      artifact = program.${system} or null;
+    in
+    if artifact == null then
+      null
+    else
+      stdenvNoCC.mkDerivation {
+        pname = name;
+        inherit (program) version;
+
+        src = fetch {
+          name = builtins.baseNameOf artifact.tarball;
+          urls = [ artifact.tarball ];
+          inherit (artifact) hash;
+        };
+
+        installPhase = ''
+          install -Dm755 ${name} $out/bin/${name}
+        '';
+
+        meta = {
+          description =
+            {
+              ziglint = "Opinionated linting for Zig";
+              zigdoc = "Zig standard library documentation in the terminal";
+            }
+            .${name};
+          homepage = "https://github.com/baskingspot/${name}";
+          license = lib.licenses.mit;
+          mainProgram = name;
+        };
+      };
 
   mkToolchain =
     version:
     let
       zig = mkZig version;
+      zls = mkZls (zlsData.forZig.${version} or null);
+      ziglint = mkProgram "ziglint";
+      zigdoc = mkProgram "zigdoc";
+      join =
+        name: paths:
+        symlinkJoin {
+          inherit name;
+          paths = builtins.filter (p: p != null) paths;
+          meta = zig.meta // {
+            mainProgram = "zig";
+          };
+        };
     in
     {
-      inherit version zig;
-      default = zig;
+      inherit
+        version
+        zig
+        zls
+        ziglint
+        zigdoc
+        ;
+
+      # `zig` again, under the name a profile uses.
+      minimal = zig;
+
+      # A shell with an editor that matches the compiler.
+      default = join "zig-${version}" [
+        zig
+        zls
+      ];
+
+      # Everything the org runs beside Zig, where the platform has a release.
+      complete = join "zig-${version}-complete" [
+        zig
+        zls
+        ziglint
+        zigdoc
+      ];
     };
 
   exact = builtins.listToAttrs (

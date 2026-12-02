@@ -77,15 +77,17 @@
           # `nix build .#zig` gets the newest release without a nixpkgs bump.
           packages.zig = zigBin.latest.zig;
 
-          # A toolchain is only worth having if `zig version` says what the
-          # data says, and if the floor rule resolves the way it is written.
+          # A toolchain is only worth having if every part of it runs, and if
+          # the floor rule resolves the way it is written.
           checks.zig-toolchain =
             pkgs.runCommand "check-zig-toolchain"
               {
-                nativeBuildInputs = [ zigBin.latest.zig ];
+                nativeBuildInputs = [ zigBin.latest.complete ];
               }
               ''
                 test "$(zig version)" = "${zigBin.latest.version}"
+                test "$(zls --version)" = "${zigBin.latest.zls.version}"
+                test "$(ziglint --version 2>&1)" = "ziglint ${zigBin.latest.ziglint.version}"
                 touch $out
               '';
 
