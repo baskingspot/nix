@@ -40,6 +40,15 @@ if [ -f CHANGELOG.md ]; then
 # A failure is counted, and the report is printed; the caller folds the count
 # into the exit status.
 #
+# The contradiction stays inside Unreleased: a Changed bullet there that names
+# a subject this block's Added bullets also name is two descriptions of one
+# unreleased feature. A subject an earlier release's Added section names has
+# shipped, though, so a bullet that names one is a change to shipped API, not
+# a fold: `mem.isShellNameByte` shipped in 0.8.0 and moved to
+# `shell.isNameByte` in a block that adds `shell`. A shipped subject counts
+# when it is the changed subject or a prefix of it, which is how
+# `dotenv.Entry` is shipped API once a release added `dotenv`.
+#
 # One limit is deliberate: only the first physical line of a bullet is
 # scanned for subjects, so a bullet whose subject is named only on a
 # continuation line is invisible to the rule and its change can look clean.
@@ -65,6 +74,15 @@ BEGIN {
 	# Room for the subjects one section of an Unreleased block can name. A
 	# block with more bullets stops collecting instead of crashing.
 	subject_capacity = 256
+
+	# Room for the subjects the released blocks' Added sections name. The
+	# largest changelog in this family names fewer than 300.
+	shipped_capacity = 1024
+	shipped_count = 0
+
+	# The Unreleased block closes before the releases below it are read, so
+	# what has shipped has to be collected first.
+	collect_shipped(ARGV[1])
 }
 
 # Trim the line's end the way the Zig tool does: spaces and carriage returns,
@@ -182,12 +200,87 @@ function same_subject(a, b,   shorter, longer) {
 	return substr(longer, length(shorter) + 1, 1) == "."
 }
 
+# The subjects the released blocks' Added sections name: what has shipped.
+# A Changed bullet that names one is a change to shipped API, not part of
+# what this block introduces. Unreleased is not a release: what it adds is
+# what the contradiction rule checks.
+function record_shipped(bullet,   rest, open_tick, stop, span, path) {
+	rest = bullet
+	while ((open_tick = index(rest, "`")) > 0) {
+		rest = substr(rest, open_tick + 1)
+		stop = index(rest, "`")
+		if (stop == 0) return
+		span = substr(rest, 1, stop - 1)
+		rest = substr(rest, stop + 1)
+		path = subject(span)
+		if (path == "") continue
+
+		# Full: stop collecting and keep checking.
+		if (shipped_count >= shipped_capacity) return
+		shipped_count++
+		shipped_path[shipped_count] = path
+	}
+}
+
+# Walk the file before the main check does: the Unreleased block closes before
+# the releases below it are read, and those are the earlier releases a change
+# is measured against.
+function collect_shipped(file,   line, trimmed, unreleased, added, bullet) {
+	unreleased = 0
+	added = 0
+	while ((getline line < file) > 0) {
+		trimmed = trim_end(line)
+		if (substr(trimmed, 1, 3) == "## ") {
+			unreleased = (trimmed == "## [Unreleased]")
+			added = 0
+			continue
+		}
+		if (substr(trimmed, 1, 4) == "### ") {
+			added = (substr(trimmed, 5) == "Added")
+			continue
+		}
+		if (unreleased || !added) continue
+		bullet = trimmed
+		sub(/^ +/, "", bullet)
+		if (substr(bullet, 1, 2) != "- ") continue
+		record_shipped(bullet)
+	}
+	close(file)
+}
+
+# True when a released Added bullet names `path`, or a subject that is a
+# prefix of it. The direction matters: `dotenv` covers `dotenv.Entry`,
+# because the member shipped with the module, while a member cannot make the
+# whole namespace shipped.
+function shipped_introduced(path,   i) {
+	for (i = 1; i <= shipped_count; i++) {
+		if (length(shipped_path[i]) > length(path)) continue
+		if (same_subject(shipped_path[i], path)) return 1
+	}
+	return 0
+}
+
+# True when any subject on the Changed bullet at `line` shipped in an earlier
+# release. One shipped name is enough: a bullet that moves
+# `mem.isShellNameByte` to `shell.isNameByte` is about the old name even
+# though it also names the new module's member.
+function shipped_bullet(line,   i) {
+	for (i = 1; i <= changed_count; i++) {
+		if (changed_line[i] != line) continue
+		if (shipped_introduced(changed_root[i])) return 1
+	}
+	return 0
+}
+
 # Report the contradictions collected in the block that is closing, once.
 # Nothing is collected outside Unreleased, so a released block has nothing to
 # say: what a release adds is what the next release may change.
 function close_block(   i, j, found, added_line_number) {
 	found = 0
 	for (i = 1; i <= changed_count; i++) {
+		# A bullet that names shipped API is a change, not a fold.
+		if (shipped_bullet(changed_line[i])) continue
+
 		added_line_number = 0
 		for (j = 1; j <= added_count; j++) {
 			if (same_subject(added_root[j], changed_root[i])) {

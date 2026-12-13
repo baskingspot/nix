@@ -92,6 +92,8 @@ check flag 0
 check linker-symbol 0
 check subject-segments 0
 check subject-prefix 1 "'dotenv.Entry' is changed, but it was added at line 5"
+check shipped-rename 0
+check shipped-member 0
 check apart 0
 check released 0
 
