@@ -49,3 +49,12 @@ invalid:
   - |
     next_ms: u64 = 0,
     interval: u32,
+  # A type that mirrors a message schema keeps its defaults, and the pattern
+  # still matches it: the directive, with the schema in its reason, is the
+  # exception the note names.
+  - |
+    // ast-grep-ignore: public-struct-field-default -- message schema: proto.info requires a default
+    pub const Timestamp = struct {
+        seconds: i64 = 0,
+        nanos: i32 = 0,
+    };
