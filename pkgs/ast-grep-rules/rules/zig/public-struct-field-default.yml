@@ -13,6 +13,14 @@ note: |-
   the value is comptime or runtime, because the call site overrides one knob
   and leaves the rest. Suppress the rule on that struct with
   `// ast-grep-ignore: public-struct-field-default -- why`.
+
+  A type that mirrors an external wire or message schema is the other
+  exception: a protobuf message, or a frame in another protocol, keeps its
+  field defaults, because an absent field decodes to its declared default and
+  so the absent value is part of the schema, not a value a call site chose.
+  Drop it and the type stops describing the wire. Suppress the rule on that
+  type with the same directive, and name the schema in the reason:
+  `// ast-grep-ignore: public-struct-field-default -- message schema: why`.
 rule:
   any:
     # `pub const Name = struct { ... }`.
