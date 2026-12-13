@@ -9,8 +9,8 @@ default:
 [group("lint")]
 lint:
     nix fmt -- --ci
-    shfmt -d modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh scripts/*.sh
-    shellcheck modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh scripts/*.sh
+    shfmt -d modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh pkgs/baskingspot-lint/tests/run.sh scripts/*.sh
+    shellcheck modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh pkgs/baskingspot-lint/tests/run.sh scripts/*.sh
     oxfmt --check README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js .github
     oxlint --deny-warnings docs/theme/static/api.js
     actionlint
@@ -21,7 +21,7 @@ lint:
 [group("lint")]
 fmt:
     nix fmt
-    shfmt -w modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh scripts/*.sh
+    shfmt -w modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh pkgs/baskingspot-lint/tests/run.sh scripts/*.sh
     oxfmt README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js .github
     just --fmt
 
@@ -34,6 +34,14 @@ check:
 [group("test")]
 test-rules:
     cd pkgs/ast-grep-rules && ast-grep test --skip-snapshot-tests
+
+[doc("Test the shared lint's changelog rules against their fixture changelogs")]
+[group("test")]
+test-lint:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    lint=$(nix build .#baskingspot-lint --no-link --print-out-paths)/bin/baskingspot-lint
+    bash pkgs/baskingspot-lint/tests/run.sh "$lint"
 
 [doc("Build the fixture site on the docs theme and check its output, the way a library's doc recipe does")]
 [group("test")]

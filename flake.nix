@@ -134,6 +134,21 @@
                 ast-grep test --skip-snapshot-tests
                 touch $out
               '';
+
+          # The changelog rules ride in baskingspot-lint, so every repo runs
+          # them. The fixtures name the exact count per case; a rule that stops
+          # firing or starts firing twice fails here. The same script runs from
+          # the checkout with `just test-lint`.
+          checks.baskingspot-lint =
+            pkgs.runCommand "check-baskingspot-lint"
+              {
+                nativeBuildInputs = [ config.packages.baskingspot-lint ];
+              }
+              ''
+                cp -r ${./pkgs/baskingspot-lint/tests} tests
+                bash tests/run.sh baskingspot-lint
+                touch $out
+              '';
         };
     };
 }
