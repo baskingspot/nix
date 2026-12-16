@@ -8,7 +8,7 @@ Shared flake-parts modules for every baskingspot repo. A module here is copied i
 
 ## Environment
 
-The flake is the tool contract. `nix develop` provides every tool, and the `.envrc` loads it through direnv. The justfile is the command interface. Run `just fmt` before you commit, and `just ci` to run what CI runs.
+The flake is the tool contract. Direnv loads the dev shell from `.envrc`, which provides every tool. The shell is already in it, so run commands directly. For another directory's dev shell, use `direnv exec <dir> <command>`. The justfile is the command interface. Run `just fmt` before you commit, and `just ci` to run what CI runs.
 
 ## Layout
 

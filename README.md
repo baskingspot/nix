@@ -158,7 +158,7 @@ executable.each_lib_rpath = true;
 
 ## Work on it
 
-`nix develop` provides the tools, and `direnv allow` loads them. `just` lists the recipes, and `just ci` runs what CI runs.
+Direnv loads the dev shell from `.envrc`, which provides the tools. `just` lists the recipes, and `just ci` runs what CI runs.
 
 ## License
 
