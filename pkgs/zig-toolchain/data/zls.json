@@ -1,8 +1,8 @@
 {
   "forZig": {
     "0.16.0": "0.16.1",
-    "0.17.0": "0.17.0",
-    "0.17.1": "0.17.0"
+    "0.17.0": "0.17.1",
+    "0.17.1": "0.17.1"
   },
   "releases": {
     "0.16.1": {
@@ -20,19 +20,19 @@
         "tarball": "https://builds.zigtools.org/zls-x86_64-linux-0.16.1.tar.xz"
       }
     },
-    "0.17.0": {
+    "0.17.1": {
       "aarch64-darwin": {
-        "hash": "2e451358b4f7e2d4b1fccb65db177dbb321c5a98e95f67e09aa72d6ecfb39d20",
-        "tarball": "https://builds.zigtools.org/zls-aarch64-macos-0.17.0.tar.xz"
+        "hash": "0ffc17bb6192f510f44d0b3a9422928fce3845cf9160f9a4030bf1ddcc8fb459",
+        "tarball": "https://builds.zigtools.org/zls-aarch64-macos-0.17.1.tar.xz"
       },
       "aarch64-linux": {
-        "hash": "0d314f3cab30da770328e1b8c84ab89bb308e56dbc26a85ac82429ff02b44873",
-        "tarball": "https://builds.zigtools.org/zls-aarch64-linux-0.17.0.tar.xz"
+        "hash": "b3db1b59665c43843dd903c8212c325e140892cb61c474b36745e41129ed5ccc",
+        "tarball": "https://builds.zigtools.org/zls-aarch64-linux-0.17.1.tar.xz"
       },
-      "date": "2026-10-18",
+      "date": "2026-12-15",
       "x86_64-linux": {
-        "hash": "dfa4514e1868803fdf2ae56832c88b9d400094d70ea6bb136b57bcc91af10258",
-        "tarball": "https://builds.zigtools.org/zls-x86_64-linux-0.17.0.tar.xz"
+        "hash": "ea33f60cf1dc01bffd8c3894ebbef1979268b4e3377851fa1beb5366d369c183",
+        "tarball": "https://builds.zigtools.org/zls-x86_64-linux-0.17.1.tar.xz"
       }
     }
   }
