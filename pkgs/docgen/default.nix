@@ -11,13 +11,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "docgen";
-  version = "0.0.0-unstable-2026-11-23";
+  version = "0.0.0-unstable-2026-12-21";
 
   src = fetchFromGitHub {
     owner = "baskingspot";
     repo = "docgen";
-    rev = "a195b6038ae1f921ed9898f9efc285c30080e1ce";
-    hash = "sha256-ucH8zxFKDs2Id5bidR9S71DTrLAnRN/+AKgFAfoJIqs=";
+    rev = "fc85ed4855dda5023eff1cf95b188bb9d90543fd";
+    hash = "sha256-7eCL8YCjqj8xU1BPJ1KBC7eSCykjAk3ozFR0vR2aZGc=";
   };
 
   deps = callPackage ./build.zig.zon.nix { };
