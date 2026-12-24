@@ -16,17 +16,17 @@
   },
   "ziglint": {
     "aarch64-darwin": {
-      "hash": "334bc2848ea9ff616fcf646c1b1544a92de810bada4bbdbe43afd7a891f56d69",
-      "tarball": "https://github.com/baskingspot/ziglint/releases/download/v0.13.0/ziglint-v0.13.0-macos-arm64.tar.gz"
+      "hash": "342c5c5c3a00c8c0ede4c0564b9bd081c1bd36b08dee423f3e51722327617e9c",
+      "tarball": "https://github.com/baskingspot/ziglint/releases/download/v0.13.1/ziglint-v0.13.1-macos-arm64.tar.gz"
     },
     "aarch64-linux": {
-      "hash": "4b2a3b0528079cdd7798eec23c420b57db1cf66ddbe9a8e2fa8589fafdf65d91",
-      "tarball": "https://github.com/baskingspot/ziglint/releases/download/v0.13.0/ziglint-v0.13.0-linux-arm64.tar.gz"
+      "hash": "904b77a1bc13907c7a2a11e62d0bba1ff07a1b233af50bcb9be0cc41fee7025b",
+      "tarball": "https://github.com/baskingspot/ziglint/releases/download/v0.13.1/ziglint-v0.13.1-linux-arm64.tar.gz"
     },
-    "version": "0.13.0",
+    "version": "0.13.1",
     "x86_64-linux": {
-      "hash": "33bd24056011f8a1d8d50d7dbc187794f9a69efccdd872c9e69fd92712d8d7f1",
-      "tarball": "https://github.com/baskingspot/ziglint/releases/download/v0.13.0/ziglint-v0.13.0-linux-x64.tar.gz"
+      "hash": "02691f935494f63ce03091e942dbdf8c1827b88f6960ef9cf5d4149b11c54a44",
+      "tarball": "https://github.com/baskingspot/ziglint/releases/download/v0.13.1/ziglint-v0.13.1-linux-x64.tar.gz"
     }
   }
 }
