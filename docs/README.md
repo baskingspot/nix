@@ -84,6 +84,13 @@ copy its input, so the command copies `content/` itself, with three changes:
   shortcode and the code is most of what a reader came for,
 - any other shortcode is left as it is, with a warning on stderr.
 
+`baskingspot-docs build` also writes `llms.txt` in the site directory, in the
+same shape as the root file: an H1, a summary blockquote, the markdown copy
+prose, and one H2 list per kind of page. The guide comes first, the API page
+second when the site has one, and every other page follows. The router serves
+it at `baskingspot.dev/NAME/llms.txt` and names it in the `describedby` link
+for that site's responses.
+
 The router at baskingspot.dev serves the copy when a request asks for markdown.
 See `baskingspot/site`'s README.
 

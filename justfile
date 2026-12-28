@@ -49,7 +49,8 @@ test-docs:
     #!/usr/bin/env bash
     set -euo pipefail
     out=$(mktemp -d)
-    trap 'rm -rf "$out"' EXIT
+    alt=$(mktemp -d)
+    trap 'rm -rf "$out" "$alt"' EXIT
     # Run the command from the checkout with the theme beside it, not the store
     # copy the devshell pins: a theme edit, including a new template, has to be
     # what the fixture builds on.
@@ -89,6 +90,41 @@ test-docs:
     # The API page's only hand-written text is the paragraph the twin keeps.
     test -s "$out/fixture/api/index.md"
     grep -q 'generated from' "$out/fixture/api/index.md"
+    # The per-site llms.txt: same shape as the root file, with the guide first
+    # and the API page second.
+    llms="$out/fixture/llms.txt"
+    test -s "$llms"
+    grep -qx '# fixture' "$llms"
+    grep -qx '> A site the theme builds in CI.' "$llms"
+    grep -Fq '`/fixture/` is `/fixture/index.md`' "$llms"
+    grep -Fq 'Accept: text/markdown' "$llms"
+    grep -qx '## Guide' "$llms"
+    grep -Fxq -- '- [fixture](https://baskingspot.dev/fixture/)' "$llms"
+    grep -qx '## API reference' "$llms"
+    grep -Fxq -- '- [API reference](https://baskingspot.dev/fixture/api/)' "$llms"
+    ! grep -q '^## Pages$' "$llms"
+    grep -qx '## Optional' "$llms"
+    grep -Fxq -- '- [fixture on GitHub](https://github.com/baskingspot/nix): the source.' "$llms"
+    # A site with no API page still gets a file, and its sections are listed.
+    mkdir -p "$alt/fixture/content/rules"
+    cp docs/fixture/config.toml "$alt/fixture/"
+    cp -r docs/fixture/content docs/fixture/data docs/fixture/static docs/fixture/examples "$alt/fixture/"
+    rm "$alt/fixture/content/api.md"
+    printf '+++\ntitle = "Rules"\n+++\n\n# Rules\n' >"$alt/fixture/content/rules/_index.md"
+    printf '+++\ntitle = "Z001: Example"\n+++\n\n# Z001: Example\n' >"$alt/fixture/content/rules/z001.md"
+    printf '# Changelog\n\n## [0.1.0] - 2026-01-01\n\n- Added.\n' >"$alt/CHANGELOG.md"
+    BASKINGSPOT_DOCS_ROOT="$alt/fixture" BASKINGSPOT_DOCS_OUT="$alt/out" \
+        BASKINGSPOT_DOCS_THEME="$PWD/docs/theme" bash modules/docs-cli.sh build fixture
+    alt_llms="$alt/out/fixture/llms.txt"
+    test -s "$alt_llms"
+    grep -qx '## Guide' "$alt_llms"
+    grep -Fxq -- '- [fixture](https://baskingspot.dev/fixture/)' "$alt_llms"
+    ! grep -q '^## API reference$' "$alt_llms"
+    ! grep -Fq '/fixture/api/' "$alt_llms"
+    grep -qx '## Pages' "$alt_llms"
+    grep -Fxq -- '- [Changelog](https://baskingspot.dev/fixture/changelog/)' "$alt_llms"
+    grep -Fxq -- '- [Rules](https://baskingspot.dev/fixture/rules/)' "$alt_llms"
+    grep -Fxq -- '- [Z001: Example](https://baskingspot.dev/fixture/rules/z001/)' "$alt_llms"
 
 [doc("Refresh the Zig, ZLS, and program data from their publishers. The maintenance job runs this; a wrong hash fails a build, not a checkout")]
 [group("toolchain")]
