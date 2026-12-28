@@ -3,8 +3,7 @@
   zon ? null,
   fallback ? null,
 }:
-{ lib, ... }:
-{
+_: {
   perSystem =
     { pkgs, ... }:
     let
@@ -33,17 +32,9 @@
       name = if zon != null then "zig" else "zig-${dashed}";
     in
     {
-      # Ziglint reads the target std's doc comments for its deprecation rule.
-      # A repo that imports several versions points the wrapper at the oldest,
-      # so the newer std's deprecations stay quiet without an --ignore.
-      packages = lib.optionalAttrs (version != null) {
-        "ziglint-${dashed}" = pkgs.writeShellScriptBin "ziglint-${dashed}" ''
-          exec ${toolchain.ziglint}/bin/ziglint --zig-lib-path ${toolchain.zig}/lib "$@"
-        '';
-      };
-
       # One version is one shell, so a tree can import more than one and pick
-      # the toolchain per command.
+      # the toolchain per command. ziglint reads the standard library from the
+      # zig on PATH, so the shell's version is the one it checks against.
       devShells.${name} = pkgs.mkShell {
         packages = [ toolchain.complete ];
       };
