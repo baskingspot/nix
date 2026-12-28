@@ -35,6 +35,9 @@
       # nixpkgs.
       flake.overlays.default = final: _: {
         zig-bin = final.callPackage ./pkgs/zig-toolchain { };
+        # The fixed-output derivation that turns a package's build.zig and
+        # build.zig.zon into the directory `zig build --system` reads.
+        zigPackages = final.callPackage ./pkgs/zig-packages { };
       };
 
       flake.flakeModules = {

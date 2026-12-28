@@ -131,6 +131,18 @@ Each one is a toolchain set:
 
 `.default` and `.complete` are joins, so they are for shells. They do not carry the setup hook. A derivation wants `.zig`.
 
+The overlay also adds `pkgs.zigPackages`. It builds the one directory that `zig build --system` reads, as a fixed-output derivation:
+
+```nix
+pkgs.zigPackages {
+  zig = pkgs.zig-bin."0.17".zig;
+  src = ./.;
+  hash = "sha256-...";
+}
+```
+
+`src` must contain `build.zig` and `build.zig.zon`, and any file `build.zig` reads while it declares steps. The derivation runs `zig build --fetch=all --pkg-dir` to fetch every dependency, lazy ones included. One hash covers the whole directory; recompute it with `nix hash path` on a direct fetch.
+
 ### Where the binaries come from
 
 `pkgs/zig-toolchain/data/` holds every version and hash, and the fetch tries `zig.baskingspot.dev` first and the publisher second. The Zig tarball is checked against the Zig Software Foundation's minisign key and the file name in the trusted comment; zls is checked against the zigtools key. A mirror can serve other bytes; it cannot sign them.
