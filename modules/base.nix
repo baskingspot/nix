@@ -34,7 +34,8 @@
       };
 
       # Every repo is a GitHub repo, so the workflow tools are here too. The
-      # repo's justfile runs actionlint and zizmor, and pins with pinact.
+      # repo's justfile runs actionlint and zizmor, verifies an actions.lock
+      # with gh-actions-lock, and pins with pinact.
       # oxfmt formats the Markdown and the workflow YAML in every repo's lint.
       # `baskingspot-lint` carries the shared ast-grep house rules; a repo runs
       # it on its sources and keeps only its own opinions in .ast-grep/rules.
@@ -47,6 +48,7 @@
           baskingspotLint
           fd
           gh
+          gh-actions-lock
           just
           oxfmt
           pinact
