@@ -14,6 +14,7 @@ The flake is the tool contract. Direnv loads the dev shell from `.envrc`, which 
 
 - `flake.nix` exports `flakeModules` and `templates`, and owns this repo's own devshell.
 - `modules/<name>.nix` is one module. Each adds one `devShells.<name>`.
+- `pkgs/<name>/` is a package the overlay exports. `zigPackages` is the primitive; `zigPackage` is the derivation built on it.
 - `templates/<name>/` is the flake a new Zig library starts from: `zig-library`.
 
 ## Writing a module

@@ -38,6 +38,8 @@
         # The fixed-output derivation that turns a package's build.zig and
         # build.zig.zon into the directory `zig build --system` reads.
         zigPackages = final.callPackage ./pkgs/zig-packages { };
+        # The derivation built from a manifest and a package set.
+        zigPackage = final.callPackage ./pkgs/zig-package { };
       };
 
       flake.flakeModules = {

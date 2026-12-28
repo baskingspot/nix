@@ -2,7 +2,11 @@ _: {
   perSystem =
     { pkgs, ... }:
     let
-      docgen = pkgs.callPackage ../pkgs/docgen { };
+      zigPackages = pkgs.callPackage ../pkgs/zig-packages { };
+      docgen = pkgs.callPackage ../pkgs/docgen {
+        inherit zigPackages;
+        zigPackage = pkgs.callPackage ../pkgs/zig-package { };
+      };
 
       # Wrangler as a thin wrapper: the flake pins the version and npm owns the
       # bits. The release-age guard is lifted for this one tool so a day-zero

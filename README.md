@@ -143,6 +143,30 @@ pkgs.zigPackages {
 
 `src` must contain `build.zig` and `build.zig.zon`, and any file `build.zig` reads while it declares steps. The derivation runs `zig build --fetch=all --pkg-dir` to fetch every dependency, lazy ones included. One hash covers the whole directory; recompute it with `nix hash path` on a direct fetch.
 
+`pkgs.zigPackage` is the convenience above it. It reads the version from `build.zig.zon`, adds the `--system` flag, and returns the program's derivation:
+
+```nix
+pkgs.zigPackage {
+  pname = "example";
+  src = ./.;
+  zig = pkgs.zig-bin."0.17".zig;
+  packageSet = pkgs.zigPackages {
+    zig = pkgs.zig-bin."0.17".zig;
+    src = ./.;
+    hash = "sha256-...";
+  };
+  passVersion = true; # when build.zig declares the -Dversion option
+  meta = {
+    description = "Example";
+    homepage = "https://github.com/baskingspot/example";
+    license = pkgs.lib.licenses.mit;
+    mainProgram = "example";
+  };
+}
+```
+
+`src` must contain `build.zig.zon`; pass `version` to override its `.version` field. A package with its own build steps can drop a level and use `zigPackages` directly.
+
 ### Where the binaries come from
 
 `pkgs/zig-toolchain/data/` holds every version and hash, and the fetch tries `zig.baskingspot.dev` first and the publisher second. The Zig tarball is checked against the Zig Software Foundation's minisign key and the file name in the trusted comment; zls is checked against the zigtools key. A mirror can serve other bytes; it cannot sign them.
