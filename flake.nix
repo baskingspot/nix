@@ -47,6 +47,7 @@
         docker = ./modules/docker.nix;
         docs = ./modules/docs.nix;
         shell = ./modules/shell.nix;
+        shed = ./modules/shed.nix;
         terraform = ./modules/terraform.nix;
         # A version namespace: import every version the repo supports. Each
         # one adds devShells."zig-0-16", so the names do not collide.
@@ -74,6 +75,7 @@
         baseModule
         ./modules/docker.nix
         ./modules/docs.nix
+        ./modules/shed.nix
         ./modules/shell.nix
         ./modules/terraform.nix
       ];

@@ -37,20 +37,6 @@ _: {
       # zig on PATH, so the shell's version is the one it checks against.
       devShells.${name} = pkgs.mkShell {
         packages = [ toolchain.complete ];
-        # Prefer shed's zig shim when this host has it, so builds use the
-        # managed global cache view instead of fighting the legacy cache's
-        # locks. Hosts without shed keep the plain toolchain.
-        shellHook = ''
-          if [ -n "''${HOME:-}" ] && [ -x "$HOME/.cache/shed/bin/zig" ]; then
-            case ":''${PATH:-}:" in
-              *":$HOME/.cache/shed/bin:"*) ;;
-              *) export PATH="$HOME/.cache/shed/bin:''${PATH:-}" ;;
-            esac
-          fi
-          if [ "''${ZIG_LOCAL_CACHE_DIR:-}" = "''${HOME:-}/.cache/zig" ]; then
-            unset ZIG_LOCAL_CACHE_DIR
-          fi
-        '';
       };
     };
 }
