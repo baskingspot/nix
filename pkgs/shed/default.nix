@@ -9,8 +9,8 @@ let
   src = fetchFromGitHub {
     owner = "baskingspot";
     repo = "shed";
-    rev = "d919f461fb7f5d28dc2e187a78fc5b895bbb941f";
-    hash = "sha256-wuqS1fCBy5j5sdAJYRn4rHnM/aW69E+oH1Ut3pVsck0=";
+    rev = "20f9b14ea89d3ff1f7fd9ac32bafc72fe642550f";
+    hash = "sha256-cwv+y49lsm3ngaQhah87bwreiU5HrzIyXhDnkEAuo80=";
   };
 in
 zigPackage {
