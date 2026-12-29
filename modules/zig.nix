@@ -47,6 +47,9 @@ _: {
               *) export PATH="$HOME/.cache/shed/bin:''${PATH:-}" ;;
             esac
           fi
+          if [ "''${ZIG_LOCAL_CACHE_DIR:-}" = "''${HOME:-}/.cache/zig" ]; then
+            unset ZIG_LOCAL_CACHE_DIR
+          fi
         '';
       };
     };
