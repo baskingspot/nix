@@ -16,7 +16,7 @@ Every baskingspot repo needs the same flake skeleton and the same tools. This re
 - `shell`: `shellcheck` and `shfmt`. Shell scripts are always checked.
 - `docker`: the Docker CLI with buildx, and `hadolint`. Dockerfiles are always checked. The daemon is not in the shell.
 - `docs`: a docs site on the baskingspot theme: Zola, a pinned `wrangler`, and the command `baskingspot-docs`. It is not a language. See `docs/README.md`.
-- `zig`: Zig, the matching `zls`, `ziglint`, and `zigdoc`. A version's shell is `devShells."zig-0-16"` or `devShells."zig-0-17"`, and a repo imports the versions it supports. The dot becomes a hyphen because `nix develop .#zig-0.16` reads the dot as an attrpath separator. `ziglint` reads the standard library from the `zig` on `PATH`, so the shell's toolchain is the one it checks against. The module also reads the project's floor with `zig.fromBuildZon`.
+- `zig`: Zig, the matching `zls`, `ziglint`, and `zigdoc`. A version's shell is `devShells."zig-0-16"` or `devShells."zig-0-17"`, and a repo imports the versions it supports. The dot becomes a hyphen because `nix develop .#zig-0.16` reads the dot as an attrpath separator. `ziglint` reads the standard library from the `zig` on `PATH`, so the shell's toolchain is the one it checks against. The module also reads the project's floor with `zig.fromBuildZon`. When the host has shed and `$HOME/.cache/shed/bin/zig` exists, the shell puts `$HOME/.cache/shed/bin` first on `PATH` so plain `zig` runs through shed's managed global cache view. A host without shed is unaffected.
 
 ## Lint
 
