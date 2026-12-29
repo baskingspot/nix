@@ -131,9 +131,14 @@ test-docs:
 update-toolchain:
     bash scripts/update-toolchain-data.sh
 
+[doc("Test the toolchain data updater offline with a fake curl")]
+[group("test")]
+test-toolchain:
+    bash scripts/test-update-toolchain-data.sh
+
 [doc("Everything CI runs")]
 [group("ci")]
-ci: lint check test-docs
+ci: lint check test-docs test-toolchain
 
 [doc("Pin every Action to a commit SHA, leaving versions as they are. Needs GITHUB_TOKEN")]
 [group("actions")]

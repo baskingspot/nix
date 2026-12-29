@@ -38,12 +38,21 @@ platforms='
 }
 '
 
+# Send the GitHub bearer token only to literal api.github.com requests.
+# Authenticated requests do not follow redirects, so the token cannot cross a
+# host boundary. Unauthenticated downloads keep following redirects.
 get() {
-	local auth=()
-	if [ -n "${GITHUB_TOKEN:-}" ]; then
-		auth=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
-	fi
-	curl -fsSL --retry 3 --connect-timeout 20 "${auth[@]}" "$1"
+	local url="$1"
+	case "${url}" in
+	https://api.github.com/*)
+		if [ -n "${GITHUB_TOKEN:-}" ]; then
+			curl -fsS --retry 3 --connect-timeout 20 \
+				-H "Authorization: Bearer ${GITHUB_TOKEN}" "${url}"
+			return
+		fi
+		;;
+	esac
+	curl -fsSL --retry 3 --connect-timeout 20 "${url}"
 }
 
 # index.json, reduced to the release lines we carry and the platforms we
@@ -153,4 +162,6 @@ main() {
 	echo "zig-toolchain: $(jq -r 'keys | length' "${data}/releases.json") releases, $(jq -r '.releases | keys | length' "${data}/zls.json") zls releases, $(jq -r 'keys | length' "${data}/programs.json") programs"
 }
 
-main "$@"
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+	main "$@"
+fi
