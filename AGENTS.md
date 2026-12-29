@@ -30,7 +30,7 @@ The flake is the tool contract. Direnv loads the dev shell from `.envrc`, which 
 - `nix fmt` is for Nix files only. `base` imports the treefmt-nix module and enables `nixfmt`, `statix`, and `deadnix`, and nothing else. No module adds a treefmt program for another language. Every other language is formatted and linted by its own toolchain, from the repo's justfile, so a module only supplies the tools.
 - Only `base` sets `systems`, with `lib.mkDefault`. A consumer can narrow it.
 - Put options under `baskingspot.<name>.*`, and give every option that interpolates `${system}` a `defaultText`.
-- `inputsFrom` concatenates the inputs' `shellHook` into the consumer's shell. It does not carry `env`; a tool that needs an environment variable gets its own shell, or an option the consumer applies. The `zig` module uses `shellHook` to put `$HOME/.cache/shed/bin` first on PATH when that host has shed's `zig` shim.
+- `inputsFrom` concatenates the inputs' `shellHook` into the consumer's shell. It does not carry `env`; a tool that needs an environment variable gets its own shell, or an option the consumer applies. The opt-in `shed` module uses `shellHook` to put its Nix-built shim first on PATH when composed into a Zig shell.
 - Consumers pin their own `nixpkgs`. Never make a consumer follow this flake's nixpkgs for them.
 
 ## Conventions
