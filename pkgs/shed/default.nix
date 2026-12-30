@@ -9,14 +9,14 @@ let
   src = fetchFromGitHub {
     owner = "baskingspot";
     repo = "shed";
-    rev = "d751c243be9e3e98fc572e89de25dca266d77a39";
-    hash = "sha256-Fvn0k1ap6mIjlNVSMJKHrWMDUXoIcr2rNDLPgrnnTLQ=";
+    rev = "5ec762893521e8aaef6c21945b781c66faa8f5b4";
+    hash = "sha256-q/foGuObgpLzSw/IynJV2/3Z1lrocl8TLN8kv1JKsAE=";
   };
 in
 zigPackage {
   pname = "shed";
   # The package version tracks the pinned revision; build.zig.zon says 0.0.0.
-  version = "0.0.0-unstable-2026-12-29";
+  version = "0.0.0-unstable-2026-12-30";
   inherit src;
   zig = zig_0_17;
   packageSet = zigPackages {
