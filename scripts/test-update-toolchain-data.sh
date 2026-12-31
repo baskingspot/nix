@@ -101,7 +101,8 @@ https://github.com/baskingspot/*/releases/download/*/SHA256SUMS)
 	rest="${rest#*/releases/download/}"
 	tag="${rest%%/*}"
 	for platform in linux-x64 linux-arm64 macos-arm64; do
-		printf 'hash-%s  %s-%s-%s.tar.gz\n' "${platform}" "${name}" "${tag}" "${platform}"
+		if [[ ${SKIP_PLATFORM:-} == "$platform" ]]; then continue; fi
+		printf '%064d  %s-%s-%s.tar.gz\n' 1 "${name}" "${tag}" "${platform}"
 	done
 	;;
 https://api.github.com.example.invalid/* | http://api.github.com/* | https://api.github.com@evil.invalid/*)
@@ -213,5 +214,20 @@ awk -F '\t' -v token="${sentinel}" '
 	}
 	END { exit bad }
 ' "${FAKE_CURL_LOG}"
+
+programs="${tmp}/pkgs/zig-toolchain/data/programs.json"
+update="${tmp}/scripts/update-toolchain-data.sh"
+cp "$programs" "$tmp/expected"
+jq '.ziglint.version = "1.2.2"' "$tmp/expected" >"$programs"
+: >"$FAKE_CURL_LOG"
+bash "$update" ziglint v1.2.3
+cmp "$tmp/expected" "$programs"
+[[ $(wc -l <"$FAKE_CURL_LOG") == 2 ]]
+if bash "$update" ziglint v1.2.2; then exit 1; fi
+if SKIP_PLATFORM=macos-arm64 bash "$update" ziglint v1.2.3; then exit 1; fi
+cmp "$tmp/expected" "$programs"
+jq '.ziglint.version = "1.3.0"' "$tmp/expected" >"$programs"
+if bash "$update" ziglint v1.2.3; then exit 1; fi
+jq -e '.ziglint.version == "1.3.0"' "$programs" >/dev/null
 
 echo "update-toolchain-data: offline fake curl regression passed"

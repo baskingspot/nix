@@ -102,6 +102,17 @@ zls_release() {
 }
 
 main() {
+	case $# in
+	0) ;;
+	2)
+		if [[ $1 == ziglint && $2 =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+			update_programs "$2" ziglint
+			return
+		fi
+		return 2
+		;;
+	*) return 2 ;;
+	esac
 	local version response zls_version
 	local zls_releases='{}'
 	local for_zig='{}'
@@ -131,22 +142,38 @@ main() {
 	jq -n -S --argjson releases "${zls_releases}" --argjson forZig "${for_zig}" \
 		'{ releases: $releases, forZig: $forZig }' >"${data}/zls.json"
 
-	# The org's programs. Their assets are named for the platform and
-	# SHA256SUMS is the table.
-	local name tag sums asset hash tarball table programs='{}'
-	local system
+	update_programs '' ziglint zigdoc
+	echo "zig-toolchain: $(jq -r 'keys | length' "${data}/releases.json") releases, $(jq -r '.releases | keys | length' "${data}/zls.json") zls releases, $(jq -r 'keys | length' "${data}/programs.json") programs"
+}
 
-	for name in ziglint zigdoc; do
-		tag=$(get "https://api.github.com/repos/baskingspot/${name}/releases/latest" | jq -r '.tag_name')
+update_programs() {
+	local expected=$1 name tag sums asset hash tarball table programs='{}' system
+	shift
+	if [[ -f ${data}/programs.json ]]; then
+		programs=$(cat "${data}/programs.json")
+	fi
+	for name in "$@"; do
+		tag=$(get "https://api.github.com/repos/baskingspot/${name}/releases/latest" | jq -er '.tag_name')
+		[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+		if [[ -n $expected && $tag != "$expected" ]]; then
+			echo "${name}: ${expected} is not the latest release (${tag})" >&2
+			return 1
+		fi
+		jq -e --arg n "$name" --arg v "${tag#v}" '
+			def parts: split(".") | map(tonumber);
+			(.[$n].version // "0.0.0" | parts) <= ($v | parts)
+		' <<<"$programs" >/dev/null || {
+			echo "${name}: refusing downgrade to ${tag}" >&2; return 1
+		}
 		sums=$(get "https://github.com/baskingspot/${name}/releases/download/${tag}/SHA256SUMS")
 		table='{}'
 
 		for system in x86_64-linux aarch64-linux aarch64-darwin; do
 			asset="${name}-${tag}-$(jq -r --arg s "${system}" '.[$s].program' <<<"${platforms}").tar.gz"
 			hash=$(awk -v file="${asset}" '$2 == file { print $1 }' <<<"${sums}")
-			if [ -z "${hash}" ]; then
-				echo "${name}: no ${asset} in ${tag}" >&2
-				continue
+			if [[ ! $hash =~ ^[0-9a-f]{64}$ ]]; then
+				echo "${name}: missing or invalid checksum for ${asset}" >&2
+				return 1
 			fi
 			tarball="https://github.com/baskingspot/${name}/releases/download/${tag}/${asset}"
 			table=$(jq -S --arg s "${system}" --arg t "${tarball}" --arg h "${hash}" \
@@ -157,9 +184,7 @@ main() {
 			'. + {($n): ($t + {version: $v})}' <<<"${programs}")
 	done
 
-	jq -S . <<<"${programs}" >"${data}/programs.json"
-
-	echo "zig-toolchain: $(jq -r 'keys | length' "${data}/releases.json") releases, $(jq -r '.releases | keys | length' "${data}/zls.json") zls releases, $(jq -r 'keys | length' "${data}/programs.json") programs"
+	printf '%s\n' "$programs" >"${data}/programs.json"
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
