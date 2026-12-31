@@ -39,6 +39,8 @@ Start a new library from the template:
 nix flake init -t github:baskingspot/nix#zig-library
 ```
 
+The template enables shed in the default development shell. Set `SHED_DISABLE=1` before shell entry to run Zig directly.
+
 The template carries `.envrc`, `.gitignore`, and a `.ziglint.zon` that sets the house line limit of 100 bytes for `Z024`. Its paths are the two `zig init` writes, `build.zig` and `src`, because a path ziglint cannot open is an error; add the others when the directories exist.
 
 Or add the modules to an existing flake:
