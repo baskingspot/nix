@@ -73,6 +73,8 @@ test-docs:
     grep -q 'id="fixture.widget"' "$api"
     grep -q 'href="#fixture.widget"' "$api"
     grep -q 'Widget.append' "$api"
+    for kind in Modules Functions Types Values; do grep -Fq "<summary>$kind <span>1</span>" "$api"; done
+    grep -Fq 'href="#fixture.Mode.compact">compact</a> = format.compact</code>' "$api"
     grep -q 'https://github.com/baskingspot/nix/blob/main/src/widget.zig#L21' "$api"
     ! grep -Eq '(href|src|srcset)="/[^/]' "$api"
     grep -q 'href="https://baskingspot.dev/fixture/style.css"' "$api"

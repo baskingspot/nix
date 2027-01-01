@@ -109,6 +109,28 @@
       "line": 14
     },
     {
+      "name": "Mode",
+      "fqn": "Mode",
+      "kind": "enum",
+      "depth": 0,
+      "parent": null,
+      "signature": "pub const Mode = enum",
+      "docs": "Output format.",
+      "file": "src/root.zig",
+      "line": 2
+    },
+    {
+      "name": "compact",
+      "fqn": "Mode.compact",
+      "kind": "field",
+      "depth": 1,
+      "parent": "Mode",
+      "signature": "compact = format.compact",
+      "docs": "",
+      "file": "src/root.zig",
+      "line": 3
+    },
+    {
       "name": "VERSION",
       "fqn": "VERSION",
       "kind": "constant",

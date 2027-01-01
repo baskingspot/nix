@@ -91,9 +91,10 @@ The repo's `just doc` recipe runs that command and then
 `baskingspot-docs build NAME`. The theme renders the symbols in document order,
 makes `package.name + "." + fqn` the anchor (`#stdx.base32`), builds source
 links only when `repo_url` is set, and demotes headings inside doc comments
-below the symbol's own heading. The sidebar lists modules and their direct
-members; the page itself is the full reference. Doc comments stay raw markdown
-in the JSON.
+below the symbol's own heading. The sidebar groups root symbols by kind.
+Press `/` to search all symbols, including nested fields and methods.
+Lists with more than 20 fields start closed. A direct link opens the parent
+sections and highlights the symbol. Doc comments stay raw markdown in the JSON.
 
 The body in `content/api.md` is the only text the markdown twin has. Keep it a
 short summary, not a second reference. If it is empty, the twin is just the H1

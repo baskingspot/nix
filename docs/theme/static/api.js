@@ -6,14 +6,35 @@
 const api = document.querySelector(".dx-api");
 const nav = document.querySelector(".dx-nav");
 
-// Open every details that holds the target, so a link into a folded type or a
-// folded "more" lands on visible text.
-function reveal(id) {
-  const target = id && document.getElementById(id);
+// Match the linked member to its root entry. Scroll only the index, not the page.
+function markRoot(target) {
+  nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  const root = target?.closest(".dx-api > section");
+  if (!root) return;
+  const index = nav.querySelector(".dx-index");
+  const link = index.querySelector(`a[href="#${CSS.escape(root.id)}"]`);
+  if (!link) return;
+  link.setAttribute("aria-current", "location");
+  if (index.hidden || !matchMedia("(min-width: 56rem)").matches) return;
+  const group = link.closest("details");
+  group.open = true;
+  const offset = link.getBoundingClientRect().top - index.getBoundingClientRect().top;
+  if (
+    offset < group.querySelector("summary").offsetHeight ||
+    offset + link.offsetHeight > index.clientHeight
+  ) {
+    index.scrollTop += offset - index.clientHeight / 2;
+  }
+}
+
+function reveal() {
+  const target = document.getElementById(hashId());
+  markRoot(target);
   if (!target) return;
   for (let el = target.parentElement; el; el = el.parentElement) {
     if (el.tagName === "DETAILS") el.open = true;
   }
+  if (target.classList.contains("dx-type")) target.querySelector("details").open = true;
   target.scrollIntoView();
 }
 
@@ -22,14 +43,14 @@ function hashId() {
 }
 
 function addToggle() {
-  const types = api.querySelectorAll(".dx-type > details");
+  const types = api.querySelectorAll(".dx-type > details, .dx-variants");
   if (types.length === 0) return;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "dx-toggle";
   const label = () => {
-    const anyOpen = [...types].some((d) => d.open);
-    button.textContent = anyOpen ? "[-] collapse all" : "[+] expand all";
+    const anyOpen = api.querySelector(".dx-type > details[open]") !== null;
+    button.textContent = anyOpen ? "Collapse all" : "Expand all";
     return anyOpen;
   };
   label();
@@ -38,11 +59,21 @@ function addToggle() {
     for (const d of types) d.open = open;
     label();
   });
-  api.querySelector(".dx-title").after(button);
+  api.querySelector(".dx-title").before(button);
+  // A bulk change fires one event per type. Update the button once per frame.
+  let frame;
+  api.addEventListener(
+    "toggle",
+    () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(label);
+    },
+    true,
+  );
 }
 
 function addFilter() {
-  const list = nav.querySelector("ul");
+  const list = nav.querySelector(".dx-index");
   const pkg = api.dataset.package;
   const prefix = pkg + ".";
   const index = [...api.querySelectorAll("[id]")]
@@ -76,7 +107,10 @@ function addFilter() {
     const q = input.value.trim().toLowerCase();
     list.hidden = q !== "";
     results.hidden = q === "";
-    if (q === "") return;
+    if (q === "") {
+      markRoot(document.getElementById(hashId()));
+      return;
+    }
     const hits = index
       .map((entry) => ({ entry, r: rank(entry, q) }))
       .filter((h) => h.r >= 0)
@@ -126,8 +160,15 @@ function addFilter() {
 }
 
 if (api && nav) {
+  if (matchMedia("(max-width: 55.99rem)").matches) {
+    for (const group of nav.querySelectorAll("details")) group.open = false;
+  }
   addToggle();
   addFilter();
-  window.addEventListener("hashchange", () => reveal(hashId()));
-  reveal(hashId());
+  window.addEventListener("hashchange", reveal);
+  // A second visit to the same fragment fires no hashchange.
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")?.hash === location.hash) reveal();
+  });
+  reveal();
 }

@@ -7,14 +7,15 @@
 {#- The signature is one line of raw source. Split it once around the name, so
     the name renders as the anchor link and the rest stays muted. -#}
 {% component dx.sig(symbol: map, anchor: string, text: string) %}
-{%- if symbol.kind == "field" %}{% set sep = symbol.name ~ ":" %}{% set pre = "" %}
+{%- if symbol.kind == "field" %}{% set sep = symbol.name %}{% set pre = "" %}
 {%- elif (" " ~ symbol.name ~ "(") in text %}{% set sep = " " ~ symbol.name ~ "(" %}{% set pre = " " %}
 {%- elif (" " ~ symbol.name ~ ":") in text %}{% set sep = " " ~ symbol.name ~ ":" %}{% set pre = " " %}
 {%- elif (" " ~ symbol.name ~ " ") in text %}{% set sep = " " ~ symbol.name ~ " " %}{% set pre = " " %}
 {%- else %}{% set sep = "" %}{% set pre = "" %}{% endif %}
 {%- if sep and sep in text %}
-{%- set lead = text | split(pat=sep) | first %}
-{%- set rest = text | replace(from=lead ~ sep, to="") %}
+{%- set parts = text | split(pat=sep) %}
+{%- set lead = parts | first %}
+{%- set rest = parts[1:] | join(sep=sep) %}
 {{- lead }}{{ pre }}<a class="dx-name" href="#{{ anchor }}">{{ symbol.name }}</a>{{ sep | replace(from=pre ~ symbol.name, to="") }}{{ rest }}
 {%- else %}<a class="dx-name" href="#{{ anchor }}">{{ symbol.name }}</a> {{ text }}{% endif %}
 {%- endcomponent dx.sig %}
@@ -46,14 +47,14 @@
 {%- endif %}
 {%- endcomponent dx.docs %}
 
-{#- Every source link reads "src". The path and line are in its title. -#}
+{#- Every source link reads "Source". The path and line are in its title. -#}
 {% component dx.src(symbol: map, package: map) %}
-{%- if package.repo_url %}<a class="dx-src" href="{{ package.repo_url ~ "/blob/" ~ package.rev ~ "/" ~ symbol.file ~ "#L" ~ symbol.line }}" title="{{ symbol.file }}:{{ symbol.line }}">src</a>{% endif %}
+{%- if package.repo_url %}<a class="dx-src" href="{{ package.repo_url ~ "/blob/" ~ package.rev ~ "/" ~ symbol.file ~ "#L" ~ symbol.line }}" title="{{ symbol.file }}:{{ symbol.line }}">Source</a>{% endif %}
 {%- endcomponent dx.src %}
 
 {% component dx.field(symbol: map, package: map) %}
 {%- set anchor = package.name ~ "." ~ symbol.fqn %}
-<div class="dx-field" id="{{ anchor }}">
+<div class="dx-field" id="{{ anchor }}"{% if symbol.depth > 1 %} data-parent="{{ symbol.parent }}"{% endif %}>
   <code class="dx-field-sig">{{<dx.sig symbol={symbol} anchor={anchor} text={symbol.signature} />}}</code>
   {% if symbol.docs %}<div class="dx-field-docs">{{ symbol.docs | markdown | safe }}</div>{% endif %}
 </div>
@@ -70,7 +71,7 @@
 {%- set value = text | replace(from=head ~ " = ", to="") %}
 {%- set text = head ~ " = " %}
 {%- endif %}
-<section class="dx-member" id="{{ anchor }}">
+<section class="dx-member" id="{{ anchor }}"{% if symbol.depth > 1 %} data-parent="{{ symbol.parent }}"{% endif %}>
   <div class="dx-head">
     <h4><code>{{<dx.sig symbol={symbol} anchor={anchor} text={text} />}}{% if value %}<span class="dx-elided">…</span>{% endif %}</code></h4>
     {{<dx.src symbol={symbol} package={package} />}}
@@ -105,10 +106,13 @@
   {% endif %}
   {% if symbol.docs %}{{<dx.docs symbol={symbol} />}}{% endif %}
   {% if fields %}
-  <p class="dx-group">Fields</p>
+  {% if fields | length > 20 %}
+  <details class="dx-variants"><summary class="dx-group">Fields ({{ fields | length }})</summary>
+  {% else %}<p class="dx-group">Fields</p>{% endif %}
   <div class="dx-fields">
   {% for kid in fields %}{{<dx.field symbol={kid} package={package} />}}{% endfor %}
   </div>
+  {% if fields | length > 20 %}</details>{% endif %}
   {% endif %}
   {% if constants %}
   <p class="dx-group">Constants</p>
@@ -125,3 +129,16 @@
 </details>
 </section>
 {%- endcomponent dx.container %}
+
+{% component dx.index(title: string, symbols: array, package: map) %}
+{% if symbols %}
+<details open>
+  <summary>{{ title }} <span>{{ symbols | length }}</span></summary>
+  <ul>
+  {% for symbol in symbols | sort(attribute="name") %}
+    <li><a href="#{{ package.name }}.{{ symbol.fqn }}">{{ symbol.name }}</a></li>
+  {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{%- endcomponent dx.index %}

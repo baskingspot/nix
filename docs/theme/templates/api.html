@@ -8,14 +8,18 @@
 
 {% block toc %}
 {% set api = load_data(path="data/api.json") %}
-<nav class="dx-nav" aria-label="Modules">
-  <ul>
-    {% for symbol in api.symbols %}
-    {% if symbol.depth == 0 %}
-    <li class="dx-nav-mod"><a href="#{{ api.package.name }}.{{ symbol.fqn }}">{{ symbol.name }}</a></li>
-    {% endif %}
-    {% endfor %}
-  </ul>
+{% set roots = [s for s in api.symbols if s.depth == 0] %}
+<nav class="dx-nav" aria-label="API symbols">
+  <div class="dx-index">
+    {% set modules = [s for s in roots if s.kind == "module"] %}
+    {% set functions = [s for s in roots if s.kind == "function"] %}
+    {% set types = [s for s in roots if s.kind not in ["module", "function", "constant", "variable", "field"]] %}
+    {% set values = [s for s in roots if s.kind in ["constant", "variable", "field"]] %}
+    {{<dx.index title="Modules" symbols={modules} package={api.package} />}}
+    {{<dx.index title="Functions" symbols={functions} package={api.package} />}}
+    {{<dx.index title="Types" symbols={types} package={api.package} />}}
+    {{<dx.index title="Values" symbols={values} package={api.package} />}}
+  </div>
 </nav>
 {% endblock %}
 
