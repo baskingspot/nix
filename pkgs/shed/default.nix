@@ -24,7 +24,7 @@ zigPackage {
   };
   passVersion = true;
   meta = {
-    description = "Keep Zig's local build caches per checkout, deduplicated, and collected";
+    description = "Keep Zig's local build caches per checkout and its dependency pins current";
     homepage = "https://github.com/baskingspot/shed";
     license = lib.licenses.mit;
     mainProgram = "shed";
