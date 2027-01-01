@@ -163,6 +163,15 @@ if (api && nav) {
   if (matchMedia("(max-width: 55.99rem)").matches) {
     for (const group of nav.querySelectorAll("details")) group.open = false;
   }
+  // A pinned summary can be many screens below its natural position. Bring
+  // that position under the pointer before the native disclosure closes.
+  api.addEventListener("click", (event) => {
+    const summary = event.target.closest(".dx-d0 > details[open] > summary");
+    if (!summary || event.target.closest("a")) return;
+    const top = summary.parentElement.getBoundingClientRect().top;
+    const offset = top - summary.getBoundingClientRect().top;
+    if (offset < 0) window.scrollBy(0, offset);
+  });
   addToggle();
   addFilter();
   window.addEventListener("hashchange", reveal);
