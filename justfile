@@ -11,8 +11,8 @@ lint:
     nix fmt -- --ci
     shfmt -d modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh pkgs/baskingspot-lint/tests/run.sh scripts/*.sh
     shellcheck modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh pkgs/baskingspot-lint/tests/run.sh scripts/*.sh
-    oxfmt --check README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js .github
-    oxlint --deny-warnings docs/theme/static/api.js
+    oxfmt --check README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js docs/theme/static/quickstart.js .github
+    oxlint --deny-warnings docs/theme/static/*.js
     actionlint
     zizmor .
     just --fmt --check
@@ -22,7 +22,7 @@ lint:
 fmt:
     nix fmt
     shfmt -w modules/docs-cli.sh pkgs/baskingspot-lint/baskingspot-lint.sh pkgs/baskingspot-lint/tests/run.sh scripts/*.sh
-    oxfmt README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js .github
+    oxfmt README.md AGENTS.md docs/README.md docs/theme/static/style.css docs/theme/static/api.css docs/theme/static/api.js docs/theme/static/quickstart.js .github
     just --fmt
 
 [doc("Evaluate every flake output, build every devshell, and run the Nix lint as a flake check")]
@@ -125,6 +125,29 @@ test-docs:
     grep -Fxq -- '- [Changelog](https://baskingspot.dev/fixture/changelog/)' "$alt_llms"
     grep -Fxq -- '- [Rules](https://baskingspot.dev/fixture/rules/)' "$alt_llms"
     grep -Fxq -- '- [Z001: Example](https://baskingspot.dev/fixture/rules/z001/)' "$alt_llms"
+
+    # A split site opts in with content alone. Keep both paths under the slug.
+    cp docs/fixture/content/api.md "$alt/fixture/content/"
+    mkdir "$alt/fixture/content/guide"
+    printf '+++\ntitle = "Guide"\ntemplate = "index.html"\n+++\n\n# Getting started\n' >"$alt/fixture/content/guide/_index.md"
+    printf '+++\ntitle = "Quickstart"\ntemplate = "quickstart.html"\n+++\n\n# Hello\n\n## Install\n' >"$alt/fixture/content/_index.md"
+    BASKINGSPOT_DOCS_ROOT="$alt/fixture" BASKINGSPOT_DOCS_OUT="$alt/out" \
+        BASKINGSPOT_DOCS_THEME="$PWD/docs/theme" bash modules/docs-cli.sh build fixture
+    split="$alt/out/fixture"
+    ! grep -q 'class="split"' "$out/fixture/index.html"
+    grep -q 'class="layout has-toc"' "$split/guide/index.html"
+    grep -q 'class="quickstart"' "$split/index.html"
+    grep -q 'src="https://baskingspot.dev/fixture/quickstart.js"' "$split/index.html"
+    cmp docs/theme/static/quickstart.js "$split/quickstart.js"
+    for path in '' guide/ api/ changelog/; do
+        html="$split/${path}index.html"
+        grep -q 'href="https://baskingspot.dev/fixture/guide/"' "$html"
+        test "$(grep -c 'aria-current="page"' "$html")" = 1
+    done
+    grep -q 'aria-current="page">Guide' "$split/guide/index.html"
+    grep -qx '# Getting started' "$split/guide/index.md"
+    grep -Fxq -- '- [Quickstart](https://baskingspot.dev/fixture/)' "$alt_llms"
+    test "$(grep -Fc 'https://baskingspot.dev/fixture/guide/' "$alt_llms")" = 1
 
 [doc("Refresh the Zig, ZLS, and program data from their publishers. The maintenance job runs this; a wrong hash fails a build, not a checkout")]
 [group("toolchain")]

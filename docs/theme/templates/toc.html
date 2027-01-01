@@ -1,4 +1,14 @@
-<nav class="toc">
+{% if section.path == "/guide/" %}
+<details class="chapters">
+  <summary>Guide contents</summary>
+  <nav aria-label="Chapters">
+    {% for chapter in section.toc %}
+    <a href="#{{ chapter.id }}">{{ chapter.title }}</a>
+    {% endfor %}
+  </nav>
+</details>
+{% endif %}
+<nav class="toc" aria-label="Contents">
   <ul>
     {% for h1 in section.toc %}
     <li><a href="#{{ h1.id }}">{{ h1.title }}</a>

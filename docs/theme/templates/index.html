@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}{% if section.path == "/guide/" %}Guide · {% endif %}{{ config.title }}{% endblock %}
 {% block layout_class %}{% if section.toc %} has-toc{% endif %}{% endblock %}
 {% block toc %}{% if section.toc %}{% include "toc.html" %}{% endif %}{% endblock %}
 {% block content %}

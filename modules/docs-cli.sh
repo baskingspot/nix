@@ -185,7 +185,7 @@ frontmatter_value() {
 
 # The site's llms.txt, in the same shape as the root file: an H1, a summary
 # blockquote, the markdown twin prose, and one H2 list per kind of page. The
-# guide and the API page come first when the site has them; every other page
+# quickstart, guide and API page come first when the site has them; every other page
 # follows in path order. The router serves this at /SLUG/llms.txt.
 llms() {
 	name=$(config_value title)
@@ -202,7 +202,10 @@ llms() {
 		printf "copy at the same path with \`index.md\` in place of the trailing slash:\n"
 		printf "\`/%s/\` is \`/%s/index.md\`. Ask for any page with \`Accept: text/markdown\`\n" "$slug" "$slug"
 		printf 'and this site sends the copy instead of the HTML.\n\n'
-		if [ -f "$root/content/_index.md" ]; then
+		if [ -f "$root/content/guide/_index.md" ]; then
+			printf '## Quickstart\n\n- [Quickstart](%s/)\n\n' "$origin"
+			printf '## Guide\n\n- [Guide](%s/guide/)\n\n' "$origin"
+		elif [ -f "$root/content/_index.md" ]; then
 			guide=$(frontmatter_value "$root/content/_index.md" title)
 			printf '## Guide\n\n- [%s](%s/)\n\n' "${guide:-$name}" "$origin"
 		fi
@@ -214,7 +217,7 @@ llms() {
 			find "$root/content" -type f -name '*.md' | LC_ALL=C sort | while IFS= read -r src; do
 				rel=${src#"$root/content"/}
 				case $rel in
-				_index.md | api.md) continue ;;
+				_index.md | guide/_index.md | api.md) continue ;;
 				esac
 				case $rel in
 				*/_index.md) path=${rel%_index.md} ;;

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Quickstart · {{ config.title }}{% endblock %}
+{% block body_class %}quickstart{% endblock %}
+{% block head %}<script defer src="{{ get_url(path='quickstart.js') }}"></script>{% endblock %}
+{% block content %}
+{{ section.content | safe }}
+{% endblock %}

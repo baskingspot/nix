@@ -19,11 +19,37 @@ The repo owns its content and its marks:
 | Path                     | Content                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------- |
 | `docs/config.toml`       | `theme = "baskingspot"`, the title and description, and `[extra]` (below)              |
-| `docs/content/_index.md` | The guide. Its headings become the contents sidebar                                    |
+| `docs/content/_index.md` | The guide or quickstart. The guide has a contents sidebar                              |
 | `docs/content/api.md`    | The API page entry: `template = "api.html"`, a title, and a short body                 |
 | `docs/data/api.json`     | The docgen document for that page, schema version 1                                    |
 | `docs/static/`           | `logo.svg`, `logo-dark.svg`, `favicon.svg`, `social.png`, and anything the guide links |
 | `wrangler.jsonc`         | The Worker `baskingspot-dev-NAME`, assets `./zig-out/site`, no routes                  |
+
+### Split a long guide
+
+Keep one page by default. If the first example gets lost among the chapters, move the guide to `docs/content/guide/_index.md`. Set its frontmatter:
+
+```toml
++++
+title = "Guide"
+template = "index.html"
++++
+```
+
+Create `docs/content/_index.md` with this frontmatter:
+
+```toml
++++
+title = "Quickstart"
+template = "quickstart.html"
++++
+```
+
+Start with one `#` headline and a short description of the result. Use `##` for each step. Put commands in `sh` fences. Keep the install command in the quickstart for `release-prep.py`. Link to a chapter with `guide/#chapter` and back to the install step with `../#install`.
+
+The theme detects the guide directory. It adds both destinations to the header and `llms.txt`. The quickstart numbers the steps and adds a copy button to each shell example. Old root fragments that do not match a quickstart heading go to the guide. Keep the old chapter IDs.
+
+### Site options
 
 The theme owns `style.css`, `badge.svg`, and the templates. A file of the same name in the repo wins, so a repo can override a template. Don't copy the theme's CSS.
 
@@ -86,8 +112,8 @@ copy its input, so the command copies `content/` itself, with three changes:
 
 `baskingspot-docs build` also writes `llms.txt` in the site directory, in the
 same shape as the root file: an H1, a summary blockquote, the markdown copy
-prose, and one H2 list per kind of page. The guide comes first, the API page
-second when the site has one, and every other page follows. The router serves
+prose, and one H2 list per kind of page. The quickstart, guide and API reference
+come first when present. Other pages follow. The router serves
 it at `baskingspot.dev/NAME/llms.txt` and names it in the `describedby` link
 for that site's responses.
 

@@ -399,12 +399,22 @@ body.api-body {
 @media (max-width: 55.99rem) {
   .layout.has-api {
     display: block;
-    padding: 0 1rem 3rem;
+    padding: 0 0 3rem;
   }
 
   .dx-nav {
     position: static;
     max-height: none;
+  }
+
+  /* Keep the filter visible above long module lists on small screens. */
+  .dx-nav ul {
+    max-height: 25vh;
+    overflow-y: auto;
+  }
+
+  .dx-filter {
+    font-size: 1rem;
   }
 
   .dx-field {
