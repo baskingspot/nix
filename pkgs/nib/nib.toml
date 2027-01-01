@@ -1,0 +1,18 @@
+# The shared lint policy for every baskingspot repo. The base module wraps nib
+# to load this file as its only user configuration and uses a strict wrapper in
+# treefmt that forces NIB_EVAL=0.
+#
+# `select = ["all"]` makes every nib rule explicit: all default and opt-in
+# rules run unless listed under ignore. That includes the opt-in statix rules
+# bool-comparison, eta-reduction, empty-pattern, redundant-pattern-bind, and
+# repeated-keys.
+[lint]
+select = [ "all" ]
+unsafe-fixes = false
+ignore = [
+  # NixOS modules loaded by OpenTofu templates are not visible to the Nix
+  # import graph.
+  "unimported-file",
+  # The org uses short lib.* aliases. Full lib paths add no correctness.
+  "unqualified-lib-function",
+]

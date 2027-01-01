@@ -19,6 +19,8 @@
         base
         shed
         (zig.fromBuildZon {
+          # A template is copied before `zig init` writes the manifest.
+          # nib: ignore[flake-invisible-path]
           file = ./build.zig.zon;
           fallback = "0.17";
         })
@@ -35,7 +37,7 @@
             ];
 
             # Project-specific tools.
-            packages = with pkgs; [ ];
+            packages = [ ];
           };
         };
     };

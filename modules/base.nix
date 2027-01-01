@@ -16,20 +16,48 @@
       baskingspotLint = pkgs.callPackage ../pkgs/baskingspot-lint {
         rules = astGrepRules;
       };
+      nib = pkgs.callPackage ../pkgs/nib { };
+      nibPolicy = pkgs.writeText "baskingspot-nib.toml" (builtins.readFile ../pkgs/nib/nib.toml);
+
+      # The shared policy is the user layer for interactive nib and editor use.
+      # Project files still override it, so a repo must not carry a .nib.toml.
+      nibWithPolicy = pkgs.writeShellApplication {
+        name = "nib";
+        text = ''
+          export NIB_USER_CONFIG=${lib.escapeShellArg "${nibPolicy}"}
+          exec ${nib}/bin/nib "$@"
+        '';
+      };
+
+      # CI must not see a caller's NIB_EVAL or NIX_PATH. Force the static
+      # builtins and the offline lookup path in treefmt.
+      nibTreefmt = pkgs.writeShellApplication {
+        name = "nib-treefmt";
+        text = ''
+          export NIB_USER_CONFIG=${lib.escapeShellArg "${nibPolicy}"}
+          export NIB_EVAL=0
+          unset NIX_PATH
+          exec ${nib}/bin/nib "$@"
+        '';
+      };
     in
     {
       # `nix fmt` handles Nix files and nothing else. Every other language is
       # formatted and linted by its own toolchain, through the repo's justfile.
-      # `nix fmt -- --ci` fails when a Nix file would change, and
-      # `nix flake check` runs the same check.
+      # `nix fmt -- --ci` fails when a Nix file would change, and on an
+      # unfixable nib diagnostic; `nix flake check` runs the same check.
       treefmt = {
         projectRootFile = lib.mkDefault "flake.nix";
         programs = {
           nixfmt.enable = true;
-          # statix and deadnix fix what they find, so a check run fails on
-          # the diff.
-          statix.enable = true;
-          deadnix.enable = true;
+        };
+        settings.formatter.nib = {
+          command = lib.getExe nibTreefmt;
+          options = [
+            "check"
+            "--fix"
+          ];
+          includes = [ "*.nix" ];
         };
       };
 
@@ -50,6 +78,8 @@
           gh
           gh-actions-lock
           just
+          nibWithPolicy
+          nixfmt
           oxfmt
           pinact
           ripgrep

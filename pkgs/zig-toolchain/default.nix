@@ -35,9 +35,7 @@ let
   zlsData = builtins.fromJSON (builtins.readFile ./data/zls.json);
   programs = builtins.fromJSON (builtins.readFile ./data/programs.json);
 
-  system = stdenvNoCC.hostPlatform.system;
-
-  isLinux = stdenvNoCC.hostPlatform.isLinux;
+  inherit (stdenvNoCC.hostPlatform) isLinux system;
 
   # The official compiler cannot detect the host libc in a sandbox, so the
   # build is told which target and interpreter to use. Naming a target stops
@@ -54,7 +52,7 @@ let
   zlsPubkey = "RWR+9B91GBZ0zOjh6Lr17+zKf5BoSuFvrx2xSeDE57uIYvnKBGmMjOex";
 
   # Ascending, so `lib.last` is the newest release.
-  sorted = builtins.sort (a: b: lib.versionOlder a b) (builtins.attrNames data);
+  sorted = builtins.sort lib.versionOlder (builtins.attrNames data);
 
   # The release line a version belongs to. "0.17.1" and a development build
   # "0.17.0-dev.1234+abc" are both line 0.17.
@@ -116,10 +114,12 @@ let
       '';
 
       installPhase = ''
+        runHook preInstall
         mkdir -p $out/bin
         install -m755 zig $out/bin/zig
         cp -r lib $out/
         if [ -d doc ]; then cp -r doc $out/; fi
+        runHook postInstall
       '';
 
       # The same build phases and the same knobs as nixpkgs' Zig, so a package
@@ -176,7 +176,9 @@ let
         sourceRoot = ".";
 
         installPhase = ''
+          runHook preInstall
           install -Dm755 zls $out/bin/zls
+          runHook postInstall
         '';
 
         meta = {
@@ -214,7 +216,9 @@ let
         };
 
         installPhase = ''
+          runHook preInstall
           install -Dm755 ${name} $out/bin/${name}
+          runHook postInstall
         '';
 
         meta = {

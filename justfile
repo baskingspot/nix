@@ -17,7 +17,7 @@ lint:
     zizmor .
     just --fmt --check
 
-[doc("Format everything lint checks, and apply the statix and deadnix fixes")]
+[doc("Format everything lint checks, and apply the nib fixes")]
 [group("lint")]
 fmt:
     nix fmt

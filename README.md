@@ -11,7 +11,7 @@ Every baskingspot repo needs the same flake skeleton and the same tools. This re
 
 ## Modules
 
-- `base`: the three supported systems, and `nix fmt` through treefmt, for Nix files only. It formats with `nixfmt` and fixes with `statix` and `deadnix`. The devshell has `treefmt`, `just`, `fd`, `gh`, `oxfmt` (it formats the Markdown and the workflows in every repo's lint), and the workflow tools `actionlint`, `zizmor`, `pinact`, and `gh-actions-lock`, because every repo is a GitHub repo. `gh-actions-lock` is the standalone command (`gh-actions-lock --verify-local`); there is no `gh actions-lock` subcommand. It also has `ast-grep` and `baskingspot-lint`, which runs the house rules.
+- `base`: the three supported systems, and `nix fmt` through treefmt, for Nix files only. It formats with `nixfmt` and fixes and lints with `nib`. The devshell has `nib`, `nixfmt`, `treefmt`, `just`, `fd`, `gh`, `oxfmt` (it formats the Markdown and the workflows in every repo's lint), and the workflow tools `actionlint`, `zizmor`, `pinact`, and `gh-actions-lock`, because every repo is a GitHub repo. `gh-actions-lock` is the standalone command (`gh-actions-lock --verify-local`); there is no `gh actions-lock` subcommand. It also has `ast-grep` and `baskingspot-lint`, which runs the house rules.
 - `shed`: opt-in Zig cache wrapper. It builds a pinned `baskingspot/shed` with Nix and provides `devShells.shed` with a `zig` shim in front of the shell's selected Zig compiler. Compose it with `inputsFrom = [ config.devShells.base config.devShells.zig config.devShells.shed ]`. It removes an inherited `ZIG_LOCAL_CACHE_DIR` that points at `$HOME/.cache/zig`, leaves `ZIG_LOCAL_PKG_DIR` alone, and uses the selected `zig` behind the shim. Set `SHED_DISABLE=1` to bypass it completely; no `shed setup` or home-directory shim is needed.
 - `terraform`: OpenTofu and `tflint`. `tofu fmt` formats, and `tflint` and `tofu validate` check.
 - `shell`: `shellcheck` and `shfmt`. Shell scripts are always checked.
@@ -21,11 +21,17 @@ Every baskingspot repo needs the same flake skeleton and the same tools. This re
 
 ## Lint
 
-Nix has no `nix lint`. The closest standard is `nix fmt`, so `base` puts the Nix linters behind it with [treefmt-nix](https://github.com/numtide/treefmt-nix).
+Nix has no `nix lint`. The closest standard is `nix fmt`, so `base` puts the Nix formatter and linter behind it with [treefmt-nix](https://github.com/numtide/treefmt-nix).
 
-- `nix fmt` formats Nix files and applies the `statix` and `deadnix` fixes.
-- `nix fmt -- --ci` changes nothing and fails if a Nix file would change.
+- `nix fmt` formats Nix files with `nixfmt` and applies the safe `nib` fixes.
+- `nix fmt -- --ci` fails on a formatting change or a `nib` warning or error; `nib` hints do not fail. The run can leave a safe fix in the working tree before it fails.
 - `nix flake check` runs the same check.
+
+The shared policy is `pkgs/nib/nib.toml`, loaded by the `nib` wrapper on the devshell `PATH`. The policy selects every nib rule except `unimported-file` and `unqualified-lib-function`. The first cannot see NixOS modules loaded by an OpenTofu template rather than a Nix import. The second asks for full `lib.strings.optionalString` paths where the org uses short `lib.*` aliases. The opt-in statix rules `bool-comparison`, `eta-reduction`, `empty-pattern`, `redundant-pattern-bind`, and `repeated-keys` are enabled.
+
+Treefmt runs `nib` through a strict wrapper that sets `NIB_EVAL=0` and unsets `NIX_PATH`. Those static checks read only the shared policy and the repo: no user config, no Nix evaluation, no network fetch. Other CI steps, such as Nix fetching flake inputs, still use the network. The `nib` on `PATH` loads the same policy and keeps your `NIX_PATH`; set `NIB_EVAL=1` to enable evaluation. Do not add `.nib.toml` or `.nib/config.toml` to a repo: a project file overrides the shared policy. Use `nib check --only` only for one-off debugging; it bypasses the policy and context.
+
+For editor diagnostics, run `nib lsp` from the devshell. It uses the same wrapper and policy, and `nixfmt` is on `PATH` for document formatting. The language server evaluates workspace names by default, so `nib check --eval` matches its diagnostics; `NIB_EVAL=0 nib check` matches the CI run.
 
 `nix fmt` touches `*.nix` and nothing else. Every other language stays with its own toolchain, run from the repo's justfile: `ziglint fmt` and `ziglint`, `oxfmt` for Markdown, `actionlint` and `zizmor` for workflows, and `just --fmt`.
 
@@ -54,7 +60,7 @@ imports = with inputs.baskingspot.flakeModules; [
 perSystem = { pkgs, config, ... }: {
   devShells.default = pkgs.mkShell {
     inputsFrom = with config.devShells; [ base zig ];
-    packages = with pkgs; [ ];
+    packages = [ ];
   };
 };
 ```
