@@ -140,6 +140,28 @@
       "docs": "The fixture version. It changes only when the sample does.",
       "file": "src/root.zig",
       "line": 1
+    },
+    {
+      "name": "Error",
+      "fqn": "Error",
+      "kind": "constant",
+      "depth": 0,
+      "parent": null,
+      "signature": "pub const Error = error{InvalidMode}",
+      "docs": "",
+      "file": "src/root.zig",
+      "line": 5
+    },
+    {
+      "name": "allocator",
+      "fqn": "allocator",
+      "kind": "constant",
+      "depth": 0,
+      "parent": null,
+      "signature": "pub const allocator = std.heap.page_allocator",
+      "docs": "",
+      "file": "src/root.zig",
+      "line": 6
     }
   ],
   "diagnostics": []

@@ -8,25 +8,16 @@
 
 {% block toc %}
 {% set api = load_data(path="data/api.json") %}
-{% set roots = [s for s in api.symbols if s.depth == 0] %}
 <nav class="dx-nav" aria-label="API symbols">
   <div class="dx-index">
-    {% set modules = [s for s in roots if s.kind == "module"] %}
-    {% set functions = [s for s in roots if s.kind == "function"] %}
-    {% set types = [s for s in roots if s.kind not in ["module", "function", "constant", "variable", "field"]] %}
-    {% set values = [s for s in roots if s.kind in ["constant", "variable", "field"]] %}
-    {{<dx.index title="Modules" symbols={modules} package={api.package} />}}
-    {{<dx.index title="Functions" symbols={functions} package={api.package} />}}
-    {{<dx.index title="Types" symbols={types} package={api.package} />}}
-    {{<dx.index title="Values" symbols={values} package={api.package} />}}
+    {{<dx.groups api={api} extra={config.extra} view="index" />}}
   </div>
 </nav>
 {% endblock %}
 
 {% block content %}
 {% set api = load_data(path="data/api.json") %}
-{% set package = api.package %}
-<article class="dx-api" data-package="{{ package.name }}">
+<article class="dx-api" data-package="{{ api.package.name }}">
   <h1 class="dx-title">API reference</h1>
   {% if api.schema_version != 1 %}
   <p class="dx-warning">This page was generated with schema version {{ api.schema_version }}; this template reads version 1.</p>
@@ -34,12 +25,9 @@
   {% if api.module_docs %}
   <div class="dx-intro">{{ api.module_docs | markdown | safe }}</div>
   {% endif %}
-
-  {% for symbol in api.symbols %}
-  {% if symbol.depth == 0 %}
-  {% if symbol.kind in ["field", "function", "constant", "variable"] %}{{<dx.member symbol={symbol} package={package} />}}
-  {% else %}{{<dx.container symbol={symbol} symbols={api.symbols} package={package} />}}{% endif %}
-  {% endif %}
-  {% endfor %}
+  <nav class="dx-contents" aria-label="API sections">
+    {{<dx.groups api={api} extra={config.extra} view="contents" />}}
+  </nav>
+  {{<dx.groups api={api} extra={config.extra} view="reference" />}}
 </article>
 {% endblock %}

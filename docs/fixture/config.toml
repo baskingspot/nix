@@ -9,4 +9,5 @@ build_search_index = false
 [extra]
 repo = "baskingspot/nix"
 api = true
+api_type_aliases = ["Error"]
 third_party = true

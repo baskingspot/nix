@@ -24,9 +24,9 @@
     the first paragraph, so the page scans as a list of summaries. A browser's
     find-in-page still searches a closed details. -#}
 {% component dx.docs(symbol: map) %}
-{%- set h2 = symbol.depth + 3 %}{% if h2 > 6 %}{% set h2 = 6 %}{% endif %}
-{%- set h3 = symbol.depth + 4 %}{% if h3 > 6 %}{% set h3 = 6 %}{% endif %}
-{%- set h4 = symbol.depth + 5 %}{% if h4 > 6 %}{% set h4 = 6 %}{% endif %}
+{%- set h2 = symbol.depth + 4 %}{% if h2 > 6 %}{% set h2 = 6 %}{% endif %}
+{%- set h3 = symbol.depth + 5 %}{% if h3 > 6 %}{% set h3 = 6 %}{% endif %}
+{%- set h4 = symbol.depth + 6 %}{% if h4 > 6 %}{% set h4 = 6 %}{% endif %}
 {%- set html = symbol.docs | markdown
   | replace(from="</h4", to="</h" ~ h4)
   | replace(from="<h4", to="<h" ~ h4)
@@ -73,7 +73,8 @@
 {%- endif %}
 <section class="dx-member" id="{{ anchor }}"{% if symbol.depth > 1 %} data-parent="{{ symbol.parent }}"{% endif %}>
   <div class="dx-head">
-    <h4><code>{{<dx.sig symbol={symbol} anchor={anchor} text={text} />}}{% if value %}<span class="dx-elided">…</span>{% endif %}</code></h4>
+    {% set level = symbol.depth + 3 %}{% if level > 6 %}{% set level = 6 %}{% endif %}
+    <h{{ level }}><code>{{<dx.sig symbol={symbol} anchor={anchor} text={text} />}}{% if value %}<span class="dx-elided">…</span>{% endif %}</code></h{{ level }}>
     {{<dx.src symbol={symbol} package={package} />}}
   </div>
   {% if value %}
@@ -83,8 +84,7 @@
 </section>
 {%- endcomponent dx.member %}
 
-{#- A container is a details, open by default, so a type folds to its title.
-    Its children render in groups, in source order within each group. -#}
+{#- Show the root names first. Opening one reveals its nested declarations. -#}
 {% component dx.container(symbol: map, symbols: array, package: map) %}
 {%- set anchor = package.name ~ "." ~ symbol.fqn %}
 {%- set kids = [k for k in symbols if k.parent == symbol.fqn] %}
@@ -93,12 +93,13 @@
 {%- set functions = [k for k in kids if k.kind == "function"] %}
 {%- set types = [k for k in kids if k.kind not in ["field", "constant", "variable", "function"]] %}
 <section class="dx-type dx-d{{ symbol.depth }}" id="{{ anchor }}">
-<details open>
+<details{% if symbol.depth > 0 %} open{% endif %}>
   <summary class="dx-head">
-    {% if symbol.depth == 0 %}<h2>{% elif symbol.depth == 1 %}<h3>{% else %}<h4>{% endif %}
-      <span class="dx-kind">{% if symbol.kind == "type_function" %}type fn{% else %}{{ symbol.kind }}{% endif %}</span>
+    {% set level = symbol.depth + 3 %}{% if level > 6 %}{% set level = 6 %}{% endif %}
+    <h{{ level }}>
+      <span class="dx-kind">{% if symbol.kind == "type_function" %}type fn{% elif symbol.kind == "constant" %}type{% else %}{{ symbol.kind }}{% endif %}</span>
       <a class="dx-name" href="#{{ anchor }}">{{ symbol.name }}</a>
-    {% if symbol.depth == 0 %}</h2>{% elif symbol.depth == 1 %}</h3>{% else %}</h4>{% endif %}
+    </h{{ level }}>
     {{<dx.src symbol={symbol} package={package} />}}
   </summary>
   {% if symbol.kind != "module" and (symbol.signature | split(pat=" = ") | last) not in ["struct", "enum", "union", "opaque"] %}
@@ -130,15 +131,43 @@
 </section>
 {%- endcomponent dx.container %}
 
-{% component dx.index(title: string, symbols: array, package: map) %}
+{#- One order for the sidebar, section links and reference. Only root symbols
+    sort by name. Field order and other nested declarations follow the source. -#}
+{% component dx.groups(api: map, extra: map, view: string) %}
+{% set aliases = extra.api_type_aliases | default(value=[]) %}
+{% set keyed = [{"key": s.name | lower, "symbol": s} for s in api.symbols if s.depth == 0] %}
+{% set ordered = keyed | sort(attribute="key") %}
+{% set roots = [row.symbol for row in ordered] %}
+{% set modules = [s for s in roots if s.kind == "module"] %}
+{% set functions = [s for s in roots if s.kind == "function"] %}
+{% set types = [s for s in roots if s.kind not in ["module", "function", "constant", "variable", "field"] or (s.kind == "constant" and s.name in aliases)] %}
+{% set values = [s for s in roots if s.kind in ["variable", "field"] or (s.kind == "constant" and s.name not in aliases)] %}
+{{<dx.group title="Modules" symbols={modules} api={api} view={view} />}}
+{{<dx.group title="Functions" symbols={functions} api={api} view={view} />}}
+{{<dx.group title="Types" symbols={types} api={api} view={view} />}}
+{{<dx.group title="Values" symbols={values} api={api} view={view} />}}
+{%- endcomponent dx.groups %}
+
+{% component dx.group(title: string, symbols: array, api: map, view: string) %}
 {% if symbols %}
-<details open>
+{% set id = "api-" ~ title | lower %}
+{% if view == "index" %}
+<details open data-category="{{ id }}">
   <summary>{{ title }} <span>{{ symbols | length }}</span></summary>
   <ul>
-  {% for symbol in symbols | sort(attribute="name") %}
-    <li><a href="#{{ package.name }}.{{ symbol.fqn }}">{{ symbol.name }}</a></li>
+  {% for symbol in symbols %}
+    <li><a href="#{{ api.package.name }}.{{ symbol.fqn }}">{{ symbol.name }}</a></li>
   {% endfor %}
   </ul>
 </details>
+{% elif view == "contents" %}
+<a href="#{{ id }}">{{ title }}</a>
+{% else %}
+<h2 class="dx-category" id="{{ id }}"><a href="#{{ id }}">{{ title }}</a> <span>{{ symbols | length }}</span></h2>
+{% for symbol in symbols %}
+  {% if title in ["Functions", "Values"] %}{{<dx.member symbol={symbol} package={api.package} />}}
+  {% else %}{{<dx.container symbol={symbol} symbols={api.symbols} package={api.package} />}}{% endif %}
+{% endfor %}
 {% endif %}
-{%- endcomponent dx.index %}
+{% endif %}
+{%- endcomponent dx.group %}

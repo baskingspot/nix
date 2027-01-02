@@ -9,13 +9,20 @@ const nav = document.querySelector(".dx-nav");
 // Match the linked member to its root entry. Scroll only the index, not the page.
 function markRoot(target) {
   nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  const index = nav.querySelector(".dx-index");
+  const desktop = !index.hidden && matchMedia("(min-width: 56rem)").matches;
+  if (desktop && target?.classList.contains("dx-category")) {
+    const group = index.querySelector(`[data-category="${CSS.escape(target.id)}"]`);
+    group.open = true;
+    index.scrollTop += group.getBoundingClientRect().top - index.getBoundingClientRect().top;
+    return;
+  }
   const root = target?.closest(".dx-api > section");
   if (!root) return;
-  const index = nav.querySelector(".dx-index");
   const link = index.querySelector(`a[href="#${CSS.escape(root.id)}"]`);
   if (!link) return;
   link.setAttribute("aria-current", "location");
-  if (index.hidden || !matchMedia("(min-width: 56rem)").matches) return;
+  if (!desktop) return;
   const group = link.closest("details");
   group.open = true;
   const offset = link.getBoundingClientRect().top - index.getBoundingClientRect().top;
@@ -49,7 +56,7 @@ function addToggle() {
   button.type = "button";
   button.className = "dx-toggle";
   const label = () => {
-    const anyOpen = api.querySelector(".dx-type > details[open]") !== null;
+    const anyOpen = api.querySelector(".dx-d0 > details[open]") !== null;
     button.textContent = anyOpen ? "Collapse all" : "Expand all";
     return anyOpen;
   };
@@ -176,8 +183,9 @@ if (api && nav) {
   addFilter();
   window.addEventListener("hashchange", reveal);
   // A second visit to the same fragment fires no hashchange.
-  nav.addEventListener("click", (event) => {
-    if (event.target.closest("a")?.hash === location.hash) reveal();
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest(".dx-nav a, .dx-name, .dx-contents a");
+    if (link && link.hash === location.hash) reveal();
   });
   reveal();
 }

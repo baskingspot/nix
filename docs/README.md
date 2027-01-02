@@ -96,10 +96,17 @@ docgen \
 ```
 
 The repo's `just doc` recipe runs that command and then
-`baskingspot-docs build NAME`. The theme renders the symbols in document order,
-makes `package.name + "." + fqn` the anchor (`#stdx.base32`), builds source
-links only when `repo_url` is set, and demotes headings inside doc comments
-below the symbol's own heading. The sidebar groups root symbols by kind.
+`baskingspot-docs build NAME`. The reference and sidebar list root symbols in
+alphabetical order within Modules, Functions, Types and Values. Empty groups do
+not appear. Types include functions that return a type. Modules and types start
+closed. Each group inside a module or type keeps its source order.
+
+If docgen reports a root type alias as a constant, add its name to
+`extra.api_type_aliases` in `docs/config.toml`.
+
+The anchor is `package.name + "." + fqn` (`#stdx.base32`). Source links require
+`repo_url`. Headings in doc comments sit below the symbol's own heading.
+
 Press `/` to search all symbols, including nested fields and methods.
 Lists with more than 20 fields start closed. A direct link opens the parent
 sections and highlights the symbol. Doc comments stay raw markdown in the JSON.

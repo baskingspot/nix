@@ -73,7 +73,14 @@ test-docs:
     grep -q 'id="fixture.widget"' "$api"
     grep -q 'href="#fixture.widget"' "$api"
     grep -q 'Widget.append' "$api"
-    for kind in Modules Functions Types Values; do grep -Fq "<summary>$kind <span>1</span>" "$api"; done
+    # The fixture interleaves types and values. Both views must agree on order and aliases.
+    for group in Modules:1 Functions:1 Types:2 Values:2; do
+        grep -Fq "<summary>${group%:*} <span>${group#*:}</span>" "$api"
+    done
+    expected='widget render Error Mode allocator VERSION'
+    test "$(sed -nE 's/.*<li><a href="#fixture\.([^."]+)".*/\1/p' "$api" | paste -sd ' ' -)" = "$expected"
+    test "$(sed -nE 's/^<section class="dx-[^"]+" id="fixture\.([^."]+)".*/\1/p' "$api" | paste -sd ' ' -)" = "$expected"
+    test "$(sed -nE 's/^<h2 class="dx-category" id="api-([a-z]+)".*/\1/p' "$api" | paste -sd ' ' -)" = 'modules functions types values'
     grep -Fq 'href="#fixture.Mode.compact">compact</a> = format.compact</code>' "$api"
     grep -q 'https://github.com/baskingspot/nix/blob/main/src/widget.zig#L21' "$api"
     ! grep -Eq '(href|src|srcset)="/[^/]' "$api"
