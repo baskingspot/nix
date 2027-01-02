@@ -2,6 +2,14 @@
 
 `flakeModules.docs` gives a library's repo a docs site on the baskingspot theme, served at `baskingspot.dev/NAME/`. The module adds a `docs` devshell with Zola, wrangler, and the command `baskingspot-docs`. The theme is in `theme/`.
 
+## Start a site
+
+Run `baskingspot-docs init NAME` in the repo root.
+
+The command writes `wrangler.jsonc` and `docs/config.toml`. It adds `docs/themes/` to `.gitignore`. It refuses to overwrite an existing file that differs. Set `description` in `docs/config.toml` to the repository About text.
+
+NAME uses lowercase letters, digits, and hyphens. NAME does not start or end with a hyphen and has at most 47 characters.
+
 ## Use it
 
 Import the module, and compose its shell into the default shell:

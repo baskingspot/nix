@@ -156,6 +156,11 @@ test-docs:
 update-toolchain:
     bash scripts/update-toolchain-data.sh
 
+[doc("Test baskingspot-docs init offline: writes the config files, stays idempotent, and refuses conflicts")]
+[group("test")]
+test-docs-cli:
+    bash scripts/test-docs-cli.sh
+
 [doc("Test the toolchain data updater offline with a fake curl")]
 [group("test")]
 test-toolchain:
@@ -163,7 +168,7 @@ test-toolchain:
 
 [doc("Everything CI runs")]
 [group("ci")]
-ci: lint check test-docs test-toolchain
+ci: lint check test-docs test-docs-cli test-toolchain
 
 [doc("Pin every Action to a commit SHA, leaving versions as they are. Needs GITHUB_TOKEN")]
 [group("actions")]

@@ -1,6 +1,7 @@
 # shellcheck shell=bash
-# baskingspot-docs: build and serve a docs site on the baskingspot theme.
+# baskingspot-docs: configure, build, and serve a docs site on the baskingspot theme.
 #
+#   baskingspot-docs init NAME    write wrangler.jsonc, docs/config.toml, and the .gitignore line
 #   baskingspot-docs build SLUG   build docs/ into zig-out/site/SLUG/
 #   baskingspot-docs serve SLUG   serve docs/ with live reload
 #
@@ -10,15 +11,148 @@
 # (default zig-out/site) move the input and the output.
 
 usage() {
-	echo "usage: baskingspot-docs build|serve SLUG" >&2
+	echo "usage: baskingspot-docs init NAME" >&2
+	echo "       baskingspot-docs build|serve SLUG" >&2
 	exit 2
 }
 
-[ "$#" -eq 2 ] || usage
-command=$1
-slug=$2
-root=${BASKINGSPOT_DOCS_ROOT:-docs}
-out=${BASKINGSPOT_DOCS_OUT:-zig-out/site}/$slug
+# NAME is a repository name, a URL path segment, and the suffix of the Worker
+# name baskingspot-dev-NAME. Cloudflare caps the Worker name at 63 characters,
+# and the prefix is 16, so NAME is at most 47.
+validate_name() {
+	local name=$1
+	case $name in
+	'' | *[!abcdefghijklmnopqrstuvwxyz0123456789-]* | -* | *-) return 1 ;;
+	esac
+	[ "${#name}" -le 47 ]
+}
+
+# init NAME writes the files every docs repo shares. It validates everything
+# before it writes, keeps identical files so a second run is a no-op, and
+# refuses to replace a file that differs.
+init() {
+	local name=$1
+	if ! validate_name "$name"; then
+		echo "baskingspot-docs: invalid name '$name'; use lowercase letters, digits, and hyphens, at most 47 characters, with no leading or trailing hyphen" >&2
+		exit 2
+	fi
+	(
+		scratch=$(mktemp -d) || {
+			echo "baskingspot-docs: cannot create a temporary directory" >&2
+			exit 1
+		}
+		trap 'rm -rf -- "$scratch"' EXIT
+
+		today=$(date +%F)
+
+		cat >"$scratch/wrangler.jsonc" <<EOF
+{
+  // Schema lives on unpkg because this repo has no node_modules.
+  "\$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "baskingspot-dev-$name",
+  // Set to the date of the last deploy-relevant config change.
+  "compatibility_date": "$today",
+  // Pure static site: no worker script, so no \`main\` and no \`binding\`.
+  // Asset requests are free and served from cache without any invocation.
+  "assets": {
+    // The guide and the API reference under /$name/ (see justfile \`doc\`).
+    // The router in baskingspot/site forwards /$name/... without stripping
+    // the prefix, so the Worker sees the paths as built.
+    "directory": "./zig-out/site",
+    // Plain 404 for unknown paths (not an SPA, no 404.html).
+    "not_found_handling": "none",
+    "html_handling": "auto-trailing-slash",
+  },
+  // Deployed by CI after the Terraform in baskingspot/site creates this
+  // Worker and attaches baskingspot.dev/$name/ to it. No routes here: the
+  // router owns the domain and forwards the prefix, and the deploy token is
+  // scoped to this Worker only. Keep the workers.dev subdomain and the
+  // preview URLs off so the site has a single canonical origin.
+  "workers_dev": false,
+  "preview_urls": false,
+}
+EOF
+
+		cat >"$scratch/config.toml" <<EOF
+# The $name guide, served at baskingspot.dev/$name/. The theme and the site
+# build come from baskingspot-docs; the router in baskingspot/site serves
+# /$name/...
+base_url = "https://baskingspot.dev/$name"
+theme = "baskingspot"
+title = "$name"
+description = ""
+
+generate_feeds = false
+build_search_index = false
+
+[markdown]
+insert_anchor_links = "heading"
+
+[markdown.highlighting]
+# An unknown fence language is a build error, not an unhighlighted block.
+error_on_missing_language = true
+light_theme = "github-light"
+dark_theme = "github-dark"
+
+[extra]
+repo = "baskingspot/$name"
+api = true
+EOF
+
+		conflict=0
+		for target in wrangler.jsonc docs/config.toml; do
+			case $target in
+			wrangler.jsonc) expected=$scratch/wrangler.jsonc ;;
+			*) expected=$scratch/config.toml ;;
+			esac
+			if [ -L "$target" ] || { [ -e "$target" ] && [ ! -f "$target" ]; }; then
+				echo "baskingspot-docs: $target exists and is not a regular file" >&2
+				conflict=1
+			elif [ -e "$target" ]; then
+				# The wrangler file carries the creation date. Ignore that value
+				# when comparing, so a run on another day stays a no-op.
+				if [ "$target" = wrangler.jsonc ]; then
+					awk '{ gsub(/"compatibility_date": "[^"]*"/, "\"compatibility_date\": \"DATE\"") } { print }' "$expected" >"$scratch/expected.normalized"
+					awk '{ gsub(/"compatibility_date": "[^"]*"/, "\"compatibility_date\": \"DATE\"") } { print }' "$target" >"$scratch/existing.normalized"
+					if ! cmp -s "$scratch/expected.normalized" "$scratch/existing.normalized"; then
+						echo "baskingspot-docs: $target already exists and differs; refusing to overwrite" >&2
+						conflict=1
+					fi
+				elif ! cmp -s "$expected" "$target"; then
+					echo "baskingspot-docs: $target already exists and differs; refusing to overwrite" >&2
+					conflict=1
+				fi
+			fi
+		done
+		if [ -L docs ] || { [ -e docs ] && [ ! -d docs ]; }; then
+			echo "baskingspot-docs: docs exists and is not a directory" >&2
+			conflict=1
+		fi
+		if [ -L .gitignore ] || { [ -e .gitignore ] && [ ! -f .gitignore ]; }; then
+			echo "baskingspot-docs: .gitignore exists and is not a regular file" >&2
+			conflict=1
+		fi
+		[ "$conflict" -eq 0 ] || exit 1
+
+		if [ ! -e wrangler.jsonc ]; then
+			cp "$scratch/wrangler.jsonc" wrangler.jsonc
+		fi
+		if [ ! -e docs/config.toml ]; then
+			mkdir -p docs
+			cp "$scratch/config.toml" docs/config.toml
+		fi
+		if [ -e .gitignore ]; then
+			if ! grep -qxF 'docs/themes/' .gitignore; then
+				if [ -s .gitignore ] && [ "$(tail -c 1 .gitignore | wc -l)" -eq 0 ]; then
+					printf '\n' >>.gitignore
+				fi
+				printf 'docs/themes/\n' >>.gitignore
+			fi
+		else
+			printf 'docs/themes/\n' >.gitignore
+		fi
+	)
+}
 
 # The markdown twin of a page: Zola's TOML frontmatter becomes an H1, and the
 # body follows. Pages are written as markdown and built into HTML, so the twin
@@ -235,6 +369,25 @@ llms() {
 		fi
 	} >"$out/llms.txt"
 }
+
+case ${1:-} in
+init)
+	[ "$#" -eq 2 ] || usage
+	init "$2"
+	exit "$?"
+	;;
+build | serve)
+	[ "$#" -eq 2 ] || usage
+	;;
+*)
+	usage
+	;;
+esac
+
+command=$1
+slug=$2
+root=${BASKINGSPOT_DOCS_ROOT:-docs}
+out=${BASKINGSPOT_DOCS_OUT:-zig-out/site}/$slug
 
 # Zola finds a theme in <root>/themes/<name>. The link is a build product, so
 # a repo ignores docs/themes/.

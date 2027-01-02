@@ -22,6 +22,7 @@ _: {
         name = "baskingspot-docs";
         runtimeInputs = with pkgs; [
           coreutils
+          diffutils
           findutils
           gawk
           gnugrep
