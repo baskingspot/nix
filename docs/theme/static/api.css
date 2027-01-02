@@ -3,8 +3,8 @@
   grid-template-columns: 15rem minmax(0, 1fr);
   gap: 2.5rem;
   margin-top: 2rem;
-  font-size: 1rem;
-  --link: light-dark(#165b89, #87bfe5);
+  font-size: 0.9375rem;
+  line-height: 1.5;
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 .layout.has-api main {
@@ -30,7 +30,13 @@
 }
 .dx-intro p,
 .dx-docs p {
-  margin: 0.5rem 0;
+  margin: 0.5rem 0 0;
+}
+.dx-docs > :first-child {
+  margin-top: 0;
+}
+.dx-docs > :last-child {
+  margin-bottom: 0;
 }
 .dx-api :not(pre) > code {
   font-family: var(--mono);
@@ -63,6 +69,7 @@
 }
 .dx-type > details > summary {
   list-style: none;
+  gap: 0.5rem;
 }
 .dx-type > details > summary::-webkit-details-marker {
   display: none;
@@ -71,8 +78,9 @@
   content: "▸";
   color: var(--muted);
   align-self: center;
+  font-size: 1.125rem;
   flex: none;
-  width: 0.6rem;
+  width: 0.625rem;
 }
 .dx-type > details[open] > summary::before {
   content: "▾";
@@ -83,11 +91,14 @@
   top: 0;
   z-index: 1;
   background: var(--bg);
-  padding-block: 0.75rem;
-  border-bottom: 1px solid transparent;
+  padding-block: 0.4375rem;
 }
-.dx-d0 > details[open] > summary {
-  border-color: var(--rule);
+/* The body owns the space before the next rule. A closed row has no body. */
+.dx-d0 > details[open] {
+  padding-bottom: 0.875rem;
+}
+.dx-d0 > details > :not(summary) {
+  margin-left: 1.125rem;
 }
 .dx-d0 :is(.dx-type, .dx-member, .dx-field) {
   scroll-margin-top: 4.5rem;
@@ -100,7 +111,7 @@
   color: var(--muted);
 }
 .dx-kind {
-  font: 400 1rem var(--mono);
+  font: 400 0.875rem var(--mono);
 }
 .dx-src {
   font-size: 0.8125rem;
@@ -109,26 +120,29 @@
 .dx-name {
   font-family: var(--mono);
   font-weight: 700;
-  color: var(--link);
+  color: var(--fg);
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 .dx-api a:hover,
 .dx-nav a:hover,
 .dx-toggle:hover {
-  text-decoration: underline;
+  color: var(--link-hover);
+  text-decoration: underline var(--heat);
 }
 
 /* A change of scope, even when the next root item is a function. */
 .dx-d0,
 .dx-d0 + .dx-member {
-  margin-top: 2rem;
+  margin-top: 0;
   border-top: 1px solid var(--rule);
 }
 .dx-d0 + .dx-member {
-  padding-top: 1.5rem;
+  padding-top: 0.625rem;
 }
-.dx-d0:has(> details:not([open])) + .dx-d0 {
-  margin-top: 0;
+.dx-member + .dx-d0,
+.dx-intro + .dx-d0 {
+  margin-top: 1rem;
 }
 .dx-type .dx-type {
   margin-top: 1.5rem;
@@ -136,12 +150,17 @@
   border-left: 1px solid var(--rule);
 }
 .dx-group {
-  margin: 1.5rem 0 0.6rem;
-  font-weight: 700;
+  margin: 1.125rem 0 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
 }
 .dx-member {
-  margin-top: 1.75rem;
+  margin-top: 1rem;
 }
+.dx-group + .dx-type,
 .dx-group + .dx-member {
   margin-top: 0;
 }
@@ -149,20 +168,24 @@
   margin-top: 0.55rem;
 }
 .dx-decl {
-  margin: 0.75rem 0;
+  margin: 0 0 0.25rem;
   padding: 0;
   background: none;
 }
-.dx-head h4 > code,
 .dx-decl code,
+.dx-head h4 > code,
 .dx-field-sig {
   display: block;
-  font: 400 0.9375rem/1.55 var(--mono);
+  color: var(--muted);
+  font: 400 0.9375rem/1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.dx-decl code {
+  font-size: 0.875rem;
+}
 .dx-member > .dx-docs {
-  margin-left: 1.35rem;
+  margin-top: 0.25rem;
 }
 .dx-docs :is(h2, h3, h4, h5, h6) {
   margin: 1rem 0 0.25rem;
@@ -171,8 +194,8 @@
 .dx-value > summary,
 .dx-more > summary {
   width: fit-content;
-  color: var(--link);
-  font-size: 0.9rem;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 .dx-field {
   display: grid;
@@ -198,8 +221,7 @@
 .dx-member:target > .dx-head .dx-name,
 .dx-field:target > .dx-field-sig .dx-name,
 .dx-type:target > details > summary .dx-name {
-  color: var(--fg);
-  background: light-dark(#fff5bb, #514725);
+  text-decoration: underline var(--heat) 2px;
 }
 /* The input stays put when the symbol list scrolls. */
 .dx-nav {
@@ -237,14 +259,14 @@
 .dx-nav a {
   display: block;
   padding: 0.25rem 0.5rem 0.25rem 1.25rem;
+  color: var(--muted);
   text-decoration: none;
-  color: var(--link);
   overflow-wrap: anywhere;
 }
 .dx-nav a[aria-current] {
   font-weight: 700;
   color: var(--fg);
-  text-decoration: underline;
+  text-decoration: underline var(--heat);
 }
 .dx-toggle {
   float: right;
@@ -254,7 +276,7 @@
     0.875rem system-ui,
     sans-serif;
   border: none;
-  color: var(--link);
+  color: var(--muted);
   background: none;
   cursor: pointer;
 }
@@ -295,18 +317,11 @@
   .dx-filter {
     font-size: 1rem;
   }
-  .dx-member > .dx-docs {
-    margin-left: 0;
-  }
   .dx-field {
     grid-template-columns: minmax(0, 1fr);
   }
   .dx-type .dx-type {
     padding-left: 0.6rem;
-  }
-  /* Keep the browser from anchoring to content inside a fold as it closes. */
-  .dx-api {
-    overflow-anchor: none;
   }
   .dx-api > .dx-title {
     font-size: clamp(1.25rem, 6vw, 1.55rem);
